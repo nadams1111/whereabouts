@@ -59,7 +59,7 @@ h1 { margin: 0; font-size: 2rem; }
 
 label { display: block; font-size: 0.9rem; color: var(--muted); margin: 12px 0 4px; }
 
-input {
+input, select {
   width: 100%;
   padding: 12px;
   font-size: 1rem;           /* 16px+ stops iPhones zooming in when you tap */
@@ -114,6 +114,49 @@ button {
 }
 
 .trip.past { opacity: 0.5; }
+
+/* The "new friend" box sits just under the Who? dropdown */
+#new-person { margin-top: 8px; }
+
+/* Small name label above each trip's city */
+.trip-who {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+/* "Also there: Sam" line */
+.trip-overlap {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--now);
+  margin-top: 2px;
+}
+
+/* Filter buttons: a row that wraps onto new lines if there are many friends */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.filter {
+  width: auto;
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 0.9rem;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.filter.active {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
 
 .delete {
   width: auto;

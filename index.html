@@ -13,7 +13,7 @@
   <!-- The "body" is everything you actually see on the page -->
   <header>
     <h1>Whereabouts</h1>
-    <p class="tagline">Where I'll be, and when.</p>
+    <p class="tagline">Where we'll be, and when.</p>
   </header>
 
   <main>
@@ -21,6 +21,12 @@
     <section class="card">
       <h2>Add a trip</h2>
       <form id="trip-form">
+        <label for="who">Who?</label>
+        <!-- A dropdown of people. app.js fills in the options. -->
+        <select id="who"></select>
+        <!-- Only shown when "+ Add a friend…" is picked -->
+        <input id="new-person" type="text" placeholder="Friend's name" hidden>
+
         <label for="city">Where?</label>
         <input id="city" type="text" placeholder="e.g. New York City" required>
 
@@ -45,7 +51,9 @@
 
     <!-- SECTION 2: the list of trips. It starts empty; app.js fills it in. -->
     <section class="card">
-      <h2>My trips</h2>
+      <h2>Trips</h2>
+      <!-- Filter buttons (Everyone / Me / each friend). app.js creates them. -->
+      <div id="filters" class="filters"></div>
       <ul id="trip-list"></ul>
       <p id="empty-message" class="muted">No trips yet. Add one above!</p>
     </section>
