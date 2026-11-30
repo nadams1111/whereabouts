@@ -1,0 +1,126 @@
+/* style.css controls how things LOOK: colours, sizes, spacing.
+   Each block says "for these elements, apply these styles". */
+
+/* Colour choices, defined once so they're easy to change later */
+:root {
+  --bg: #f4f1ec;
+  --card: #ffffff;
+  --text: #1b2a4a;    /* navy */
+  --muted: #64708a;
+  --accent: #1e3a6e;  /* navy */
+  --now: #c2416f;     /* rose pink */
+  --border: #e5e1da;
+}
+
+/* Use dark colours automatically if the phone is in dark mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15191d;
+    --card: #1f252b;
+    --text: #eef0f2;
+    --muted: #9aa3ad;
+    --accent: #3d5fa3;  /* lighter navy so it shows up on dark backgrounds */
+    --now: #d4507f;     /* rose pink, slightly brighter for dark backgrounds */
+    --border: #2e363e;
+  }
+}
+
+/* Tell the browser this page supports light and dark, so its built-in
+   parts (like the calendar icon in date boxes) switch colours too */
+:root { color-scheme: light dark; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header, main {
+  max-width: 560px;      /* don't stretch too wide on a computer */
+  margin: 0 auto;        /* centre on the screen */
+  padding: 0 16px;
+}
+
+header { padding-top: 32px; }
+h1 { margin: 0; font-size: 2rem; }
+.tagline { margin: 4px 0 20px; color: var(--muted); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card h2 { margin-top: 0; font-size: 1.15rem; }
+
+label { display: block; font-size: 0.9rem; color: var(--muted); margin: 12px 0 4px; }
+
+input {
+  width: 100%;
+  padding: 12px;
+  font-size: 1rem;           /* 16px+ stops iPhones zooming in when you tap */
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.dates { display: flex; gap: 12px; }
+.dates > div { flex: 1; min-width: 0; }  /* min-width: 0 lets the boxes shrink to fit narrow phones */
+
+button {
+  width: 100%;
+  margin-top: 18px;
+  padding: 14px;
+  font-size: 1rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+
+.error { color: #dc2626; margin: 12px 0 0; }
+.muted { color: var(--muted); }
+
+/* The trip list */
+#trip-list { list-style: none; padding: 0; margin: 0; }
+
+.trip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.trip:first-child { border-top: none; }
+.trip-info { flex: 1; }
+.trip-city { font-weight: 600; }
+.trip-dates, .trip-note { font-size: 0.9rem; color: var(--muted); }
+
+.badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 6px;
+  background: var(--now);
+  color: white;
+}
+
+.trip.past { opacity: 0.5; }
+
+.delete {
+  width: auto;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}

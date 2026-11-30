@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- The "head" holds information ABOUT the page. Nothing here is shown directly. -->
+  <meta charset="UTF-8">
+  <!-- This line makes the page fit phone screens properly -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whereabouts</title>
+  <!-- Load our styling file -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The "body" is everything you actually see on the page -->
+  <header>
+    <h1>Whereabouts</h1>
+    <p class="tagline">Where I'll be, and when.</p>
+  </header>
+
+  <main>
+    <!-- SECTION 1: the form for adding a trip -->
+    <section class="card">
+      <h2>Add a trip</h2>
+      <form id="trip-form">
+        <label for="city">Where?</label>
+        <input id="city" type="text" placeholder="e.g. New York City" required>
+
+        <div class="dates">
+          <div>
+            <label for="start">From</label>
+            <input id="start" type="date" required>
+          </div>
+          <div>
+            <label for="end">To</label>
+            <input id="end" type="date" required>
+          </div>
+        </div>
+
+        <label for="note">Note (optional)</label>
+        <input id="note" type="text" placeholder="e.g. Work conference">
+
+        <p id="error" class="error" hidden></p>
+        <button type="submit">Add trip</button>
+      </form>
+    </section>
+
+    <!-- SECTION 2: the list of trips. It starts empty; app.js fills it in. -->
+    <section class="card">
+      <h2>My trips</h2>
+      <ul id="trip-list"></ul>
+      <p id="empty-message" class="muted">No trips yet. Add one above!</p>
+    </section>
+  </main>
+
+  <!-- Load our behaviour file last, once the page above exists -->
+  <script src="app.js"></script>
+</body>
+</html>
