@@ -239,6 +239,12 @@ function numDate(dateString) {
   return `${m}/${d}`;
 }
 
+// "10/3" this year, "10/3/25" for other years
+function shortDateWithYear(dateString) {
+  const year = Number(dateString.slice(0, 4));
+  return year === new Date().getFullYear() ? numDate(dateString) : `${numDate(dateString)}/${String(year).slice(2)}`;
+}
+
 // One range, as short as possible: "12/20", "12/16–20" (same month), "12/25–1/5"
 function shortRange([a, b]) {
   if (a === b) return numDate(a);
@@ -533,6 +539,7 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
 let openFriend = null;          // whose card is open (null = none)
 let editingFriendTrip = null;   // trip being edited on that card: an id, "new", or null
 let editingMyTrip = null;       // which of MY trips is being edited (an id, or null)
+let showAllPlansFor = null;     // whose card shows their full plans history
 
 // If this city was typed before ("new york city" vs "New York City"), reuse that
 // spelling - from any trip or anyone's home city
@@ -570,15 +577,27 @@ function renderPeople() {
   const friends = friendNames();
   noFriendsMessage.hidden = friends.length > 0;
 
+  // Column headings: NAME | LIVES IN | LAST SEEN
+  if (friends.length > 0) {
+    const head = document.createElement("li");
+    head.className = "friend-grid friend-head";
+    for (const text of ["Name", "Lives in", "Last seen"]) {
+      const cell = document.createElement("span");
+      cell.textContent = text;
+      head.appendChild(cell);
+    }
+    peopleList.appendChild(head);
+  }
+
   for (const name of friends) {
     const isOpen = openFriend === name;
     const item = document.createElement("li");
     item.className = "friend" + (isOpen ? " open" : "");
 
-    // The row: "Kate  Chicago ............ Last seen Oct 3". Click to open the card.
+    // The row: "Kate | Chicago | 10/3", in columns. Click to open the card.
     const row = document.createElement("button");
     row.type = "button";
-    row.className = "friend-row";
+    row.className = "friend-row friend-grid";
     row.setAttribute("aria-expanded", isOpen);
     const nameEl = document.createElement("span");
     nameEl.className = "friend-name";
@@ -589,7 +608,7 @@ function renderPeople() {
     const seenEl = document.createElement("span");
     seenEl.className = "friend-seen";
     const { last } = planSummary(name);
-    seenEl.textContent = last ? `Last seen ${dateWithYear(last)}` : "";
+    seenEl.textContent = last ? shortDateWithYear(last) : "";
     row.append(nameEl, homeEl, seenEl);
     row.addEventListener("click", () => {
       openFriend = isOpen ? null : name;
@@ -686,6 +705,45 @@ function renderFriendCard(name) {
     list.appendChild(li);
   }
   card.appendChild(list);
+
+  // Plans with them, across all your trips: upcoming first (soonest first),
+  // then past ones (most recent first). Long histories show the latest 5.
+  const theirPlans = plans.filter((p) => p.who === name);
+  if (theirPlans.length > 0) {
+    const planHeading = document.createElement("div");
+    planHeading.className = "list-heading";
+    planHeading.textContent = "Plans";
+    card.appendChild(planHeading);
+
+    const coming = theirPlans.filter((p) => !planIsPast(p)).sort((a, b) => a.date.localeCompare(b.date));
+    const done = theirPlans.filter(planIsPast).sort((a, b) => b.date.localeCompare(a.date));
+    const LIMIT = 5;
+    const showAll = showAllPlansFor === name;
+    const shownDone = showAll ? done : done.slice(0, LIMIT);
+
+    const planList = document.createElement("ul");
+    planList.className = "friend-plans";
+    for (const plan of [...coming, ...shownDone]) {
+      const li = document.createElement("li");
+      li.className = planIsPast(plan) ? "seen" : "";
+      const trip = trips.find((t) => t.id === plan.tripId);
+      li.textContent = (planIsPast(plan) ? "✓ " : "") + planLabel(plan) + (trip ? ` · ${trip.city}` : "");
+      planList.appendChild(li);
+    }
+    card.appendChild(planList);
+
+    if (done.length > LIMIT) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "link-button";
+      more.textContent = showAll ? "Show fewer" : `Show all (${done.length})`;
+      more.addEventListener("click", () => {
+        showAllPlansFor = showAll ? null : name;
+        render();
+      });
+      card.appendChild(more);
+    }
+  }
 
   // Footer: + Add trip on the left, Remove friend on the right
   const footer = document.createElement("div");

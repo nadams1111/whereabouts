@@ -190,7 +190,8 @@ button {
 .around-dates { color: var(--muted); font-variant-numeric: tabular-nums; }
 .plan-pick { white-space: nowrap; }
 
-/* Column 3: plans, one per line. Each is a button styled like pink text. */
+/* Column 3: plans, one per line. Each is a button styled like grey text,
+   matching the WHEN dates. */
 .around-plans { display: flex; flex-direction: column; align-items: flex-start; }
 .plan-pick {
   width: auto;
@@ -199,14 +200,13 @@ button {
   border: none;
   border-radius: 0;
   background: transparent;
-  color: var(--now);
+  color: var(--muted);
   font-size: inherit;
   font-weight: 400;
   text-align: left;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
-.plan-pick.seen { color: var(--muted); }
 .plan-pick:hover, .plan-pick.editing { text-decoration: underline; }
 
 /* The add/edit panel stretches across all three columns, under the row */
@@ -287,14 +287,25 @@ button.secondary {
   border: 1px solid var(--accent);
 }
 #backup-status:empty { display: none; }
-/* Friends: one compact row each - name, home, last seen - that opens into a card */
+/* Friends: one row each, in columns NAME | LIVES IN | LAST SEEN, opening into a card */
 #people-list { list-style: none; padding: 0; margin: 0 0 8px; }
-.friend { border-top: 1px solid var(--border); }
-.friend:first-child { border-top: none; }
-.friend-row {
-  display: flex;
+.friend-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 5.5rem;
+  gap: 0 12px;
   align-items: baseline;
-  gap: 10px;
+}
+/* Column headings, small and grey */
+.friend-head { padding-bottom: 4px; }
+.friend-head span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.friend { border-top: 1px solid var(--border); }
+.friend-row {
   width: 100%;
   margin: 0;
   padding: 10px 0;
@@ -307,9 +318,13 @@ button.secondary {
   text-align: left;
   cursor: pointer;
 }
-.friend-name { font-weight: 600; }
-.friend-home { color: var(--muted); font-size: 0.85rem; }
-.friend-seen { margin-left: auto; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.friend-name { font-weight: 600; overflow-wrap: anywhere; }
+.friend-home { color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.friend-seen { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Plans history on a friend's card */
+.friend-plans { list-style: none; padding: 0; margin: 0 0 4px; font-size: 0.9rem; color: var(--muted); }
+.friend-plans li { padding: 2px 0; }
 .friend-row:hover .friend-name, .friend.open .friend-name { text-decoration: underline; }
 
 /* The contact card that opens under a friend's row */
