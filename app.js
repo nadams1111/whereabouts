@@ -92,7 +92,22 @@ function savePlans(plans) {
   }
 }
 
-let plans = loadPlans();
+// Remove repeat plans for the same friend, trip and day:
+// - "Dec 19" (no time) is dropped if there's also "Dec 19 · AM" or "· PM"
+// - two plans with the same time on the same day become one
+// "Dec 19 · AM" and "Dec 19 · PM" both stay: you might see someone twice.
+function tidyPlans(list) {
+  const kept = [];
+  for (const plan of list) {
+    const sameDay = (p) => p.who === plan.who && p.tripId === plan.tripId && p.date === plan.date;
+    if (!plan.part && list.some((p) => sameDay(p) && p.part)) continue; // a timed plan exists
+    if (kept.some((p) => sameDay(p) && (p.part || "") === (plan.part || ""))) continue; // exact repeat
+    kept.push(plan);
+  }
+  return kept;
+}
+
+let plans = tidyPlans(loadPlans());
 let currentFilter = EVERYONE; // which person's trips the list is showing
 
 // ---- 3. Helpers ----
@@ -494,6 +509,11 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
   form.append(date, part, add);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    // A new plan replaces one on the same day with no time or the same time
+    const isReplaced = (p) =>
+      p.who === person && p.tripId === trip.id && p.date === date.value &&
+      (!p.part || p.part === part.value);
+    plans = plans.filter((p) => !isReplaced(p));
     plans.push({ id: Date.now(), who: person, date: date.value, part: part.value, tripId: trip.id });
     savePlans(plans);
     openPlanRow = null; // close the panel; the new plan shows in the quiet line
@@ -717,7 +737,7 @@ importFile.addEventListener("change", async () => {
 
   trips = backup.trips.map((t) => ({ ...t, who: t.who || ME }));
   people = backup.people;
-  plans = backup.plans || [];
+  plans = tidyPlans(backup.plans || []);
   saveTrips(trips);
   savePeople(people);
   savePlans(plans);
