@@ -389,6 +389,11 @@ function renderTrips() {
         header.append(name, when);
         header.addEventListener("click", () => {
           openPlanRow = isOpen ? null : key; // only one panel open at a time
+          // If they already have plans, start by editing the next upcoming one
+          // (or their most recent one); otherwise start a new plan
+          const upcoming = theirPlans.find((p) => !planIsPast(p));
+          const chosen = upcoming || theirPlans[theirPlans.length - 1];
+          editingPlanId = chosen ? chosen.id : null;
           render();
         });
         row.appendChild(header);
@@ -424,6 +429,8 @@ function renderTrips() {
 
 // Which friend's plan panel is open, e.g. "1700|Sam" (null = none open)
 let openPlanRow = null;
+// Which plan the open panel is editing (null = adding a new plan)
+let editingPlanId = null;
 
 // "Sat, Jan 2 · PM", or just "Sat, Jan 2" if no time of day was picked
 function planLabel(plan) {
@@ -460,16 +467,29 @@ function firstUsefulDay(ranges) {
   return ranges[0][0];
 }
 
-// Open view: existing plans with a remove button, then a small form to add one
+// Open view: their plans (click one to edit, × to remove), then a form to
+// save the plan being edited or add a new one, with a Cancel button
 function renderPlanPanel(person, trip, ranges, theirPlans) {
   const panel = document.createElement("div");
   panel.className = "plan-panel";
+  const editing = theirPlans.find((p) => p.id === editingPlanId) || null;
 
   for (const plan of theirPlans) {
     const item = document.createElement("div");
-    item.className = "plan-item" + (planIsPast(plan) ? " seen" : "");
-    const label = document.createElement("span");
+    item.className = "plan-item" + (planIsPast(plan) ? " seen" : "") +
+      (plan === editing ? " editing" : "");
+
+    // Clicking a plan's text switches the form to editing that plan
+    const label = document.createElement("button");
+    label.type = "button";
+    label.className = "plan-pick";
     label.textContent = (planIsPast(plan) ? "✓ Saw " : "Plans ") + planLabel(plan);
+    label.setAttribute("aria-label", `Edit plan with ${person} on ${planLabel(plan)}`);
+    label.addEventListener("click", () => {
+      editingPlanId = plan.id;
+      render();
+    });
+
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "plan-remove";
@@ -477,6 +497,7 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
     remove.setAttribute("aria-label", `Remove plan with ${person} on ${planLabel(plan)}`);
     remove.addEventListener("click", () => {
       plans = plans.filter((p) => p.id !== plan.id);
+      if (editingPlanId === plan.id) editingPlanId = null;
       savePlans(plans);
       render();
     });
@@ -484,7 +505,20 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
     panel.appendChild(item);
   }
 
-  // Add a plan: a date (only days they're around) + morning/afternoon
+  // When editing, offer a way to switch to adding a separate plan instead
+  if (editing) {
+    const addNew = document.createElement("button");
+    addNew.type = "button";
+    addNew.className = "plan-new";
+    addNew.textContent = "+ New plan";
+    addNew.addEventListener("click", () => {
+      editingPlanId = null;
+      render();
+    });
+    panel.appendChild(addNew);
+  }
+
+  // The form: a date (only days they're around) + morning/afternoon
   const form = document.createElement("form");
   form.className = "plan-form";
 
@@ -493,7 +527,8 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
   date.required = true;
   date.min = ranges[0][0];                 // first day they're around
   date.max = ranges[ranges.length - 1][1]; // last day they're around
-  date.value = firstUsefulDay(ranges);     // so the calendar opens on the trip, not today
+  // Start on the plan being edited, or else the first useful day of the trip
+  date.value = editing ? editing.date : firstUsefulDay(ranges);
   date.setAttribute("aria-label", `Date to see ${person}`);
 
   const part = document.createElement("select");
@@ -501,22 +536,37 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
   for (const [value, text] of [["", "Any time"], ["am", "AM"], ["pm", "PM"]]) {
     part.add(new Option(text, value));
   }
+  part.value = editing ? editing.part || "" : "";
 
-  const add = document.createElement("button");
-  add.type = "submit";
-  add.textContent = "Add plan";
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.textContent = editing ? "Save" : "Add plan";
 
-  form.append(date, part, add);
+  // Cancel: close the panel and change nothing
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "secondary";
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("click", () => {
+    openPlanRow = null;
+    editingPlanId = null;
+    render();
+  });
+
+  form.append(date, part, save, cancel);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    // A new plan replaces one on the same day with no time or the same time
+    // Take out the plan being edited (if any), and any plan this one replaces:
+    // same day with no time, or the same time
     const isReplaced = (p) =>
-      p.who === person && p.tripId === trip.id && p.date === date.value &&
-      (!p.part || p.part === part.value);
+      (editing && p.id === editing.id) ||
+      (p.who === person && p.tripId === trip.id && p.date === date.value &&
+        (!p.part || p.part === part.value));
     plans = plans.filter((p) => !isReplaced(p));
     plans.push({ id: Date.now(), who: person, date: date.value, part: part.value, tripId: trip.id });
     savePlans(plans);
-    openPlanRow = null; // close the panel; the new plan shows in the quiet line
+    openPlanRow = null; // close the panel; the plan shows in the quiet line
+    editingPlanId = null;
     render();
   });
   panel.appendChild(form);

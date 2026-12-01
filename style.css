@@ -196,6 +196,34 @@ button {
   color: var(--now);
 }
 .plan-item.seen { color: var(--muted); }
+
+/* A plan's text is a button (click to edit it), styled like plain text */
+.plan-pick {
+  width: auto;
+  margin: 0;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plan-pick:hover { text-decoration: underline; }
+.plan-item.editing .plan-pick::after { content: "  ← editing"; font-weight: 400; color: var(--muted); }
+
+/* "+ New plan": a small link-style button */
+.plan-new {
+  width: auto;
+  margin: 2px 0 0;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
 .plan-remove {
   width: auto;
   margin: 0;
@@ -214,6 +242,9 @@ button {
   background: var(--card);
 }
 .plan-form button { width: auto; margin: 0; padding: 6px 14px; font-size: 0.85rem; }
+.plan-form button.secondary { border: none; padding: 6px 8px; color: var(--muted); }  /* Cancel: light text button */
+.plan-form input { flex: 1 1 140px; min-width: 0; }
+.plan-form select { flex: 0 1 auto; }
 
 /* "Next: Dec 19 · Last seen: Oct 3" under a friend's name */
 .person-meta { font-size: 0.75rem; font-weight: 400; color: var(--muted); margin-top: 1px; white-space: nowrap; }
