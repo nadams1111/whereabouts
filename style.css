@@ -135,6 +135,21 @@ button {
   margin-top: 2px;
 }
 
+/* People section */
+.hint { font-size: 0.9rem; margin-top: -6px; }
+#people-list { list-style: none; padding: 0; margin: 0 0 8px; }
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.person:first-child { border-top: none; }
+.person-name { width: 30%; font-weight: 600; overflow-wrap: anywhere; }
+.person .person-home { flex: 1; min-width: 0; padding: 8px 10px; }
+#person-home { margin-top: 8px; }
+
 /* Filter buttons: a row that wraps onto new lines if there are many friends */
 .filters {
   display: flex;

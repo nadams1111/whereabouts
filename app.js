@@ -13,6 +13,10 @@ const errorText = document.getElementById("error");
 const filtersBox = document.getElementById("filters");
 const tripList = document.getElementById("trip-list");
 const emptyMessage = document.getElementById("empty-message");
+const peopleList = document.getElementById("people-list");
+const personForm = document.getElementById("person-form");
+const personNameInput = document.getElementById("person-name");
+const personHomeInput = document.getElementById("person-home");
 
 const ME = "Me";                 // the name used for your own trips
 const NEW_PERSON = "__new__";    // special value for the "+ Add a friend…" option
@@ -42,7 +46,28 @@ function saveTrips(trips) {
   }
 }
 
+// People and their home cities, saved separately from trips.
+// Looks like: { "Me": "Boston", "Sam": "Chicago", "Priya": "" }
+const PEOPLE_KEY = "whereabouts-people";
+
+function loadPeople() {
+  try {
+    return JSON.parse(localStorage.getItem(PEOPLE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function savePeople(people) {
+  try {
+    localStorage.setItem(PEOPLE_KEY, JSON.stringify(people));
+  } catch {
+    // storage unavailable - see saveTrips
+  }
+}
+
 let trips = loadTrips();
+let people = loadPeople();
 let currentFilter = EVERYONE; // which person's trips the list is showing
 
 // ---- 3. Helpers ----
@@ -63,11 +88,18 @@ function prettyDate(dateString) {
   });
 }
 
-// Everyone who has at least one trip, with "Me" first and friends A to Z
+// All friends (from the People list or from trips), A to Z, not including "Me"
 function friendNames() {
-  const names = new Set(trips.map((t) => t.who));
+  const names = new Set([...Object.keys(people), ...trips.map((t) => t.who)]);
   names.delete(ME);
   return [...names].sort((a, b) => a.localeCompare(b));
+}
+
+// Turn a typed name into the one we already know: "sam" -> "Sam", "me" -> "Me"
+function matchName(typed) {
+  const name = typed.trim();
+  if (name.toLowerCase() === ME.toLowerCase()) return ME;
+  return friendNames().find((n) => n.toLowerCase() === name.toLowerCase()) || name;
 }
 
 // Make city names comparable: "  new york city " and "New York City" match
@@ -80,13 +112,32 @@ function datesOverlap(a, b) {
   return a.start <= b.end && b.start <= a.end;
 }
 
+// Is this person on a trip somewhere else for the WHOLE of the given trip?
+function isAwayDuring(person, trip) {
+  return trips.some((t) =>
+    t.who === person &&
+    !sameCity(t.city, trip.city) &&
+    t.start <= trip.start && t.end >= trip.end
+  );
+}
+
 // Names of OTHER people in the same city at the same time as this trip
 function whoElseIsThere(trip) {
+  // 1. People with a trip to the same city on overlapping dates
   const names = trips
     .filter((other) => other.who !== trip.who)
     .filter((other) => sameCity(other.city, trip.city) && datesOverlap(other, trip))
     .map((other) => other.who);
-  return [...new Set(names)]; // remove duplicates
+  const result = [...new Set(names)]; // remove duplicates
+
+  // 2. People who LIVE in that city and aren't away for the whole time
+  for (const [person, home] of Object.entries(people)) {
+    if (person === trip.who || !home || !sameCity(home, trip.city)) continue;
+    if (result.includes(person)) continue;   // already listed from a trip
+    if (isAwayDuring(person, trip)) continue; // out of town the whole time
+    result.push(person + " (lives there)");
+  }
+  return result;
 }
 
 // ---- 4. Fill in the "Who?" dropdown ----
@@ -215,12 +266,73 @@ function renderTrips() {
   emptyMessage.hidden = visible.length > 0;
 }
 
-// Redraw everything that depends on the trips
+// ---- 6b. Draw the People list: each person and where they live ----
+function renderPeople() {
+  peopleList.innerHTML = "";
+
+  for (const name of [ME, ...friendNames()]) {
+    const row = document.createElement("li");
+    row.className = "person";
+
+    const label = document.createElement("span");
+    label.className = "person-name";
+    label.textContent = name;
+
+    // A box to type where they live. Saved as soon as you leave the box.
+    const home = document.createElement("input");
+    home.className = "person-home";
+    home.type = "text";
+    home.placeholder = "Lives in…";
+    home.value = people[name] || "";
+    home.setAttribute("aria-label", `Where ${name} lives`);
+    home.addEventListener("change", () => {
+      people[name] = home.value.trim();
+      savePeople(people);
+      renderTrips(); // matches may have changed
+    });
+
+    row.append(label, home);
+
+    // Friends can be removed (you can't remove yourself)
+    if (name !== ME) {
+      const remove = document.createElement("button");
+      remove.className = "delete";
+      remove.textContent = "Remove";
+      remove.addEventListener("click", () => {
+        if (!confirm(`Remove ${name} and all of their trips?`)) return;
+        delete people[name];
+        trips = trips.filter((t) => t.who !== name);
+        savePeople(people);
+        saveTrips(trips);
+        render();
+      });
+      row.appendChild(remove);
+    }
+
+    peopleList.appendChild(row);
+  }
+}
+
+// Redraw everything that depends on the trips and people
 function render() {
   renderWhoOptions();
   renderFilters();
   renderTrips();
+  renderPeople();
 }
+
+// What happens when you press "Add friend"
+personForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = matchName(personNameInput.value);
+  if (!name) return;
+  const home = personHomeInput.value.trim();
+  // Add them; if they already exist, only update their home if one was typed
+  if (home || !(name in people)) people[name] = home;
+  savePeople(people);
+  personForm.reset();
+  render();
+});
 
 // ---- 7. What happens when you press "Add trip" ----
 form.addEventListener("submit", (event) => {
@@ -229,13 +341,13 @@ form.addEventListener("submit", (event) => {
   // Work out whose trip this is
   let who = whoSelect.value;
   if (who === NEW_PERSON) {
-    who = newPersonInput.value.trim();
-    // If this name already exists with different capitals ("sam" vs "Sam"), reuse it
-    const existing = friendNames().find((n) => n.toLowerCase() === who.toLowerCase());
-    if (existing) who = existing;
+    // Reuse an existing name if it only differs in capitals ("sam" vs "Sam")
+    who = matchName(newPersonInput.value) || ME;
   }
-  if (!who || who.toLowerCase() === ME.toLowerCase()) {
-    who = ME;
+  // Make sure everyone with a trip also appears in the People list
+  if (!(who in people)) {
+    people[who] = "";
+    savePeople(people);
   }
 
   // Check the dates make sense
@@ -246,10 +358,12 @@ form.addEventListener("submit", (event) => {
   }
   errorText.hidden = true;
 
-  // If this city was typed before ("new york city" vs "New York City"), reuse that spelling
+  // If this city was typed before ("new york city" vs "New York City"), reuse that
+  // spelling - from another trip or from someone's home city
   let city = cityInput.value.trim();
-  const knownCity = trips.find((t) => sameCity(t.city, city));
-  if (knownCity) city = knownCity.city;
+  const knownCities = [...trips.map((t) => t.city), ...Object.values(people)];
+  const knownCity = knownCities.find((c) => c && sameCity(c, city));
+  if (knownCity) city = knownCity;
 
   trips.push({
     id: Date.now(), // a unique number so we can find this trip again to delete it

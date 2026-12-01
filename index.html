@@ -57,6 +57,21 @@
       <ul id="trip-list"></ul>
       <p id="empty-message" class="muted">No trips yet. Add one above!</p>
     </section>
+
+    <!-- SECTION 3: people and where they usually live -->
+    <section class="card">
+      <h2>People</h2>
+      <p class="muted hint">Where each person usually lives. If you visit a friend's home city, it counts as a match.</p>
+      <!-- One row per person. app.js fills it in. -->
+      <ul id="people-list"></ul>
+
+      <form id="person-form">
+        <label for="person-name">Add a friend</label>
+        <input id="person-name" type="text" placeholder="Name" required>
+        <input id="person-home" type="text" placeholder="Lives in (e.g. Chicago)">
+        <button type="submit">Add friend</button>
+      </form>
+    </section>
   </main>
 
   <!-- Load our behaviour file last, once the page above exists -->
