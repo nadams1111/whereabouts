@@ -6,9 +6,9 @@
   <!-- This line makes the page fit phone screens properly -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Whereabouts</title>
-  <!-- Load our styling file. The ?v=19 is a version number: bump it on every
+  <!-- Load our styling file. The ?v=20 is a version number: bump it on every
        update so phones download the new file instead of an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
   <!-- The "body" is everything you actually see on the page -->
@@ -18,11 +18,10 @@
   </header>
 
   <main>
-    <!-- SECTION 1: the list of trips. It starts empty; app.js fills it in. -->
+    <!-- SECTION 1: your trips. It starts empty; app.js fills it in.
+         (Friends' trips live on their contact cards, further down.) -->
     <section class="card">
-      <h2>Trips</h2>
-      <!-- Filter buttons (Everyone / Me / each friend). app.js creates them. -->
-      <div id="filters" class="filters"></div>
+      <h2>My trips</h2>
 
       <!-- Current and future trips -->
       <h3 class="list-heading">Upcoming</h3>
@@ -40,12 +39,6 @@
     <section class="card">
       <h2>Add a trip</h2>
       <form id="trip-form">
-        <label for="who">Who?</label>
-        <!-- A dropdown of people. app.js fills in the options. -->
-        <select id="who"></select>
-        <!-- Only shown when "+ Add a friend…" is picked -->
-        <input id="new-person" type="text" placeholder="Friend's name" hidden>
-
         <label for="city">Where?</label>
         <input id="city" type="text" placeholder="e.g. New York City" required>
 
@@ -68,10 +61,9 @@
       </form>
     </section>
 
-    <!-- SECTION 3: friends and where they usually live -->
+    <!-- SECTION 3: friends. Each row opens into a contact card. -->
     <section class="card">
       <h2>Friends</h2>
-      <p class="muted hint">Where each friend lives. If you visit their city, it counts as a match.</p>
 
       <!-- One row per friend. app.js fills it in. -->
       <ul id="people-list"></ul>
@@ -107,6 +99,6 @@
   </main>
 
   <!-- Load our behaviour file last, once the page above exists -->
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

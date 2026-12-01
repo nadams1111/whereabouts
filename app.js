@@ -3,14 +3,11 @@
 
 // ---- 1. Grab the parts of the page we need to work with ----
 const form = document.getElementById("trip-form");
-const whoSelect = document.getElementById("who");
-const newPersonInput = document.getElementById("new-person");
 const cityInput = document.getElementById("city");
 const startInput = document.getElementById("start");
 const endInput = document.getElementById("end");
 const noteInput = document.getElementById("note");
 const errorText = document.getElementById("error");
-const filtersBox = document.getElementById("filters");
 const tripList = document.getElementById("trip-list");
 const emptyMessage = document.getElementById("empty-message");
 const pastSection = document.getElementById("past-trips");
@@ -24,8 +21,6 @@ const personNameInput = document.getElementById("person-name");
 const personHomeInput = document.getElementById("person-home");
 
 const ME = "Me";                 // the name used for your own trips
-const NEW_PERSON = "__new__";    // special value for the "+ Add a friend…" option
-const EVERYONE = "__everyone__"; // special value for the "Everyone" filter
 
 // ---- 2. Saving and loading ----
 // "localStorage" is a small storage box inside your browser. Data put here
@@ -111,7 +106,6 @@ function tidyPlans(list) {
 }
 
 let plans = tidyPlans(loadPlans());
-let currentFilter = EVERYONE; // which person's trips the list is showing
 
 // ---- 3. Helpers ----
 // Today's date written as "2026-11-30", the same format the date boxes use,
@@ -253,66 +247,14 @@ function rangeLines(ranges, trip) {
   return ranges.map(([a, b]) => (a === b ? numDate(a) : `${numDate(a)}–${numDate(b)}`));
 }
 
-// ---- 4. Fill in the "Who?" dropdown ----
-function renderWhoOptions() {
-  const previousChoice = whoSelect.value;
-  whoSelect.innerHTML = "";
-
-  const options = [ME, ...friendNames()];
-  for (const name of options) {
-    whoSelect.add(new Option(name, name));
-  }
-  whoSelect.add(new Option("+ Add a friend…", NEW_PERSON));
-
-  // Keep whatever was selected before, if it still exists
-  if ([...options, NEW_PERSON].includes(previousChoice)) {
-    whoSelect.value = previousChoice;
-  }
-}
-
-// Show the "Friend's name" box only when "+ Add a friend…" is picked
-whoSelect.addEventListener("change", () => {
-  const addingFriend = whoSelect.value === NEW_PERSON;
-  newPersonInput.hidden = !addingFriend;
-  newPersonInput.required = addingFriend;
-  if (addingFriend) newPersonInput.focus();
-});
-
-// ---- 5. Draw the filter buttons (Everyone / Me / each friend) ----
-function renderFilters() {
-  filtersBox.innerHTML = "";
-  const friends = friendNames();
-
-  // Only worth showing filters once there's at least one friend
-  filtersBox.hidden = friends.length === 0;
-
-  // If the selected person no longer has any trips, go back to Everyone
-  if (currentFilter !== EVERYONE && currentFilter !== ME && !friends.includes(currentFilter)) {
-    currentFilter = EVERYONE;
-  }
-
-  const choices = [[EVERYONE, "Everyone"], [ME, ME], ...friends.map((n) => [n, n])];
-  for (const [value, label] of choices) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "filter" + (value === currentFilter ? " active" : "");
-    button.textContent = label;
-    button.addEventListener("click", () => {
-      currentFilter = value;
-      render();
-    });
-    filtersBox.appendChild(button);
-  }
-}
-
 // ---- 6. Draw the list of trips on the page ----
 function renderTrips() {
   const today = todayString();
   tripList.innerHTML = ""; // clear the old lists first
   pastList.innerHTML = "";
 
-  // Only the trips for the chosen filter
-  const visible = trips.filter((t) => currentFilter === EVERYONE || t.who === currentFilter);
+  // Only YOUR trips here; friends' trips live on their contact cards
+  const visible = trips.filter((t) => t.who === ME);
 
   // Upcoming: still going or yet to start, soonest first
   const upcoming = visible
@@ -331,7 +273,7 @@ function renderTrips() {
   pastSummary.textContent = `Past (${past.length})`;
 }
 
-// One trip card: name, dates, place • note, then "Who's around" on your trips
+// One trip card: dates, place • note, then "Who's around"
 function renderTrip(trip) {
   const today = todayString();
   const isNow = trip.start <= today && today <= trip.end;
@@ -343,12 +285,7 @@ function renderTrip(trip) {
   const info = document.createElement("div");
   info.className = "trip-info";
 
-  // Line 1: whose trip it is
-  const who = document.createElement("div");
-  who.className = "trip-who";
-  who.textContent = trip.who;
-
-  // Line 2: the dates, plus a "Now" badge if it's happening today
+  // Line 1: the dates, plus a "Now" badge if it's happening today
   const dates = document.createElement("div");
   dates.className = "trip-dates";
   const range = document.createElement("span");
@@ -362,12 +299,12 @@ function renderTrip(trip) {
     dates.appendChild(badge);
   }
 
-  // Line 3 (small): where, and the note if there is one ("Chicago • Conference")
+  // Line 2 (small): where, and the note if there is one ("Chicago • Conference")
   const place = document.createElement("div");
   place.className = "trip-place";
   place.textContent = trip.note ? `${trip.city} • ${trip.note}` : trip.city;
 
-  info.append(who, dates, place);
+  info.append(dates, place);
 
   // On YOUR trips: who else is there, when, and your plans with them
   const around = trip.who === ME ? whoIsAround(trip) : [];
@@ -575,7 +512,40 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
   return form;
 }
 
-// ---- 6b. Draw the People section: your home, then each friend and where they live ----
+// ---- 6b. Friends: compact rows that open into a contact card ----
+let openFriend = null;          // whose card is open (null = none)
+let editingFriendTrip = null;   // trip being edited on that card: an id, "new", or null
+
+// If this city was typed before ("new york city" vs "New York City"), reuse that
+// spelling - from any trip or anyone's home city
+function tidyCity(typed) {
+  const city = typed.trim();
+  const known = [...trips.map((t) => t.city), ...Object.values(people)];
+  return known.find((c) => c && sameCity(c, city)) || city;
+}
+
+// Rename a friend everywhere: their card, their trips and your plans with them
+function renameFriend(oldName, typed) {
+  const newName = typed.trim();
+  if (!newName || newName === oldName) return true;
+  const clash = newName.toLowerCase() === ME.toLowerCase() ||
+    friendNames().some((n) => n !== oldName && n.toLowerCase() === newName.toLowerCase());
+  if (clash) {
+    alert(`There's already someone called "${newName}".`);
+    return false;
+  }
+  people[newName] = people[oldName] || "";
+  delete people[oldName];
+  trips = trips.map((t) => (t.who === oldName ? { ...t, who: newName } : t));
+  plans = plans.map((p) => (p.who === oldName ? { ...p, who: newName } : p));
+  savePeople(people);
+  saveTrips(trips);
+  savePlans(plans);
+  if (openFriend === oldName) openFriend = newName;
+  openPlanRow = null; // plan panels are keyed by name, so close any that are open
+  return true;
+}
+
 function renderPeople() {
   myHomeInput.value = people[ME] || "";
   peopleList.innerHTML = "";
@@ -583,54 +553,234 @@ function renderPeople() {
   noFriendsMessage.hidden = friends.length > 0;
 
   for (const name of friends) {
-    const row = document.createElement("li");
-    row.className = "person";
+    const isOpen = openFriend === name;
+    const item = document.createElement("li");
+    item.className = "friend" + (isOpen ? " open" : "");
 
-    // Name, with "Next: Dec 19 · Last seen: Oct 3" underneath if there are any plans
-    const label = document.createElement("div");
-    label.className = "person-name";
-    label.textContent = name;
-    const { next, last } = planSummary(name);
-    const facts = [];
-    if (next) facts.push("Next: " + dateWithYear(next));
-    if (last) facts.push("Last seen: " + dateWithYear(last));
-    for (const fact of facts) {   // one small line each
-      const meta = document.createElement("div");
-      meta.className = "person-meta";
-      meta.textContent = fact;
-      label.appendChild(meta);
-    }
-
-    // A box to type where they live. Saved as soon as you leave the box.
-    const home = document.createElement("input");
-    home.className = "person-home";
-    home.type = "text";
-    home.placeholder = "Lives in…";
-    home.value = people[name] || "";
-    home.setAttribute("aria-label", `Where ${name} lives`);
-    home.addEventListener("change", () => {
-      people[name] = home.value.trim();
-      savePeople(people);
-      renderTrips(); // matches may have changed
-    });
-
-    const remove = document.createElement("button");
-    remove.className = "delete";
-    remove.textContent = "Remove";
-    remove.addEventListener("click", () => {
-      if (!confirm(`Remove ${name} and all of their trips and plans?`)) return;
-      delete people[name];
-      trips = trips.filter((t) => t.who !== name);
-      plans = plans.filter((p) => p.who !== name);
-      savePeople(people);
-      saveTrips(trips);
-      savePlans(plans);
+    // The row: "Kate  Chicago ............ Last seen Oct 3". Click to open the card.
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "friend-row";
+    row.setAttribute("aria-expanded", isOpen);
+    const nameEl = document.createElement("span");
+    nameEl.className = "friend-name";
+    nameEl.textContent = name;
+    const homeEl = document.createElement("span");
+    homeEl.className = "friend-home";
+    homeEl.textContent = people[name] || "";
+    const seenEl = document.createElement("span");
+    seenEl.className = "friend-seen";
+    const { last } = planSummary(name);
+    seenEl.textContent = last ? `Last seen ${dateWithYear(last)}` : "";
+    row.append(nameEl, homeEl, seenEl);
+    row.addEventListener("click", () => {
+      openFriend = isOpen ? null : name;
+      editingFriendTrip = null;
       render();
     });
+    item.appendChild(row);
 
-    row.append(label, home, remove);
-    peopleList.appendChild(row);
+    if (isOpen) item.appendChild(renderFriendCard(name));
+    peopleList.appendChild(item);
   }
+}
+
+// The contact card: editable name and home, their trips, add a trip, remove
+function renderFriendCard(name) {
+  const card = document.createElement("div");
+  card.className = "friend-card";
+
+  // Name and home, saved as soon as you leave each box
+  const fields = document.createElement("div");
+  fields.className = "friend-fields";
+  const nameLabel = document.createElement("label");
+  nameLabel.textContent = "Name";
+  const nameInput = document.createElement("input");
+  nameInput.type = "text";
+  nameInput.value = name;
+  nameInput.addEventListener("change", () => {
+    if (!renameFriend(name, nameInput.value)) nameInput.value = name;
+    render();
+  });
+  nameLabel.appendChild(nameInput);
+
+  const homeLabel = document.createElement("label");
+  homeLabel.textContent = "Lives in";
+  const homeInput = document.createElement("input");
+  homeInput.type = "text";
+  homeInput.placeholder = "e.g. Chicago";
+  homeInput.value = people[name] || "";
+  homeInput.addEventListener("change", () => {
+    people[name] = homeInput.value.trim() ? tidyCity(homeInput.value) : "";
+    savePeople(people);
+    render(); // matches may have changed
+  });
+  homeLabel.appendChild(homeInput);
+  fields.append(nameLabel, homeLabel);
+  card.appendChild(fields);
+
+  // Their trips: upcoming (soonest first), then past (most recent first, greyed)
+  const today = todayString();
+  const theirTrips = trips.filter((t) => t.who === name);
+  const upcoming = theirTrips.filter((t) => t.end >= today).sort((a, b) => a.start.localeCompare(b.start));
+  const past = theirTrips.filter((t) => t.end < today).sort((a, b) => b.end.localeCompare(a.end));
+
+  const heading = document.createElement("div");
+  heading.className = "list-heading";
+  heading.textContent = "Trips";
+  card.appendChild(heading);
+
+  const list = document.createElement("ul");
+  list.className = "friend-trips";
+  for (const trip of [...upcoming, ...past]) {
+    const li = document.createElement("li");
+    if (editingFriendTrip === trip.id) {
+      li.appendChild(renderFriendTripForm(name, trip));
+    } else {
+      // Click a trip to edit it
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "friend-trip" + (trip.end < today ? " past" : "");
+      const when = document.createElement("span");
+      when.className = "friend-trip-dates";
+      when.textContent = `${prettyDate(trip.start)} – ${prettyDate(trip.end)}`;
+      const where = document.createElement("span");
+      where.className = "friend-trip-city";
+      where.textContent = trip.city;
+      btn.append(when, where);
+      btn.addEventListener("click", () => {
+        editingFriendTrip = trip.id;
+        render();
+      });
+      li.appendChild(btn);
+    }
+    list.appendChild(li);
+  }
+  if (theirTrips.length === 0 && editingFriendTrip !== "new") {
+    const none = document.createElement("li");
+    none.className = "muted friend-none";
+    none.textContent = "No trips yet.";
+    list.appendChild(none);
+  }
+  if (editingFriendTrip === "new") {
+    const li = document.createElement("li");
+    li.appendChild(renderFriendTripForm(name, null));
+    list.appendChild(li);
+  }
+  card.appendChild(list);
+
+  // Footer: + Add trip on the left, Remove friend on the right
+  const footer = document.createElement("div");
+  footer.className = "friend-footer";
+  if (editingFriendTrip !== "new") {
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "link-button";
+    add.textContent = "+ Add trip";
+    add.addEventListener("click", () => {
+      editingFriendTrip = "new";
+      render();
+    });
+    footer.appendChild(add);
+  }
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "link-button danger";
+  remove.textContent = "Remove friend";
+  remove.addEventListener("click", () => {
+    if (!confirm(`Remove ${name} and all of their trips and plans?`)) return;
+    delete people[name];
+    trips = trips.filter((t) => t.who !== name);
+    plans = plans.filter((p) => p.who !== name);
+    savePeople(people);
+    saveTrips(trips);
+    savePlans(plans);
+    openFriend = null;
+    render();
+  });
+  footer.appendChild(remove);
+  card.appendChild(footer);
+  return card;
+}
+
+// Add or edit one of a friend's trips: where, from, to, then Save/Delete/Cancel
+function renderFriendTripForm(name, trip) {
+  const form = document.createElement("form");
+  form.className = "plan-panel plan-form friend-trip-form";
+
+  const city = document.createElement("input");
+  city.type = "text";
+  city.required = true;
+  city.placeholder = "Where?";
+  city.value = trip ? trip.city : "";
+  city.setAttribute("aria-label", "Where");
+
+  const start = document.createElement("input");
+  start.type = "date";
+  start.required = true;
+  start.value = trip ? trip.start : "";
+  start.setAttribute("aria-label", "From");
+
+  const end = document.createElement("input");
+  end.type = "date";
+  end.required = true;
+  end.value = trip ? trip.end : "";
+  end.setAttribute("aria-label", "To");
+  // When the start date is picked, open the end-date calendar on that month
+  start.addEventListener("change", () => {
+    end.min = start.value;
+    if (!end.value || end.value < start.value) end.value = start.value;
+  });
+
+  const error = document.createElement("p");
+  error.className = "error";
+  error.hidden = true;
+
+  const buttons = document.createElement("div");
+  buttons.className = "plan-buttons";
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.textContent = trip ? "Save" : "Add trip";
+  buttons.appendChild(save);
+
+  const close = () => {
+    editingFriendTrip = null;
+    render();
+  };
+  if (trip) {
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "secondary danger";
+    del.textContent = "Delete";
+    del.addEventListener("click", () => {
+      trips = trips.filter((t) => t.id !== trip.id);
+      saveTrips(trips);
+      close();
+    });
+    buttons.appendChild(del);
+  }
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "secondary";
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("click", close);
+  buttons.appendChild(cancel);
+
+  form.append(city, start, end, error, buttons);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (end.value < start.value) {
+      error.textContent = "The end date can't be before the start date.";
+      error.hidden = false;
+      return;
+    }
+    const updated = { id: trip ? trip.id : Date.now(), who: name, city: tidyCity(city.value),
+      start: start.value, end: end.value, note: trip ? trip.note || "" : "" };
+    trips = trip ? trips.map((t) => (t.id === trip.id ? updated : t)) : [...trips, updated];
+    saveTrips(trips);
+    close();
+  });
+  return form;
 }
 
 // Your home city: saved as soon as you leave the box
@@ -642,8 +792,6 @@ myHomeInput.addEventListener("change", () => {
 
 // Redraw everything that depends on the trips and people
 function render() {
-  renderWhoOptions();
-  renderFilters();
   renderTrips();
   renderPeople();
 }
@@ -665,17 +813,7 @@ personForm.addEventListener("submit", (event) => {
 form.addEventListener("submit", (event) => {
   event.preventDefault(); // stop the browser's default behaviour (reloading the page)
 
-  // Work out whose trip this is
-  let who = whoSelect.value;
-  if (who === NEW_PERSON) {
-    // Reuse an existing name if it only differs in capitals ("sam" vs "Sam")
-    who = matchName(newPersonInput.value) || ME;
-  }
-  // Make sure everyone with a trip also appears in the People list
-  if (!(who in people)) {
-    people[who] = "";
-    savePeople(people);
-  }
+  const who = ME; // this form is for your trips; friends' trips go on their cards
 
   // Check the dates make sense
   if (endInput.value < startInput.value) {
@@ -685,12 +823,7 @@ form.addEventListener("submit", (event) => {
   }
   errorText.hidden = true;
 
-  // If this city was typed before ("new york city" vs "New York City"), reuse that
-  // spelling - from another trip or from someone's home city
-  let city = cityInput.value.trim();
-  const knownCities = [...trips.map((t) => t.city), ...Object.values(people)];
-  const knownCity = knownCities.find((c) => c && sameCity(c, city));
-  if (knownCity) city = knownCity;
+  const city = tidyCity(cityInput.value); // reuse an existing spelling of the city
 
   trips.push({
     id: Date.now(), // a unique number so we can find this trip again to delete it
@@ -703,10 +836,7 @@ form.addEventListener("submit", (event) => {
 
   saveTrips(trips);
   form.reset(); // empty the form, ready for the next trip
-  newPersonInput.hidden = true;
-  newPersonInput.required = false;
   render();
-  whoSelect.value = who; // keep the same person selected, handy for adding several trips
 });
 
 // ---- 8. Backup: download everything as a file, or restore from one ----

@@ -118,14 +118,8 @@ button {
 }
 
 
-/* The "new friend" box sits just under the Who? dropdown */
-#new-person { margin-top: 8px; }
-
-/* Whose trip it is, and the dates: same size and weight.
-   Names in navy, dates in black. */
-.trip-who, .trip-dates { font-size: 0.85rem; font-weight: 600; }
-.trip-who { color: var(--accent); }
-.trip-dates { color: var(--ink); }
+/* Trip dates: small, semi-bold, black */
+.trip-dates { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
 
 /* "Who's around": a small table with three columns, NAME | WHEN | PLANS */
 .around {
@@ -252,9 +246,6 @@ button {
 .plan-form button.secondary { border: none; padding: 6px 6px; color: var(--muted); }
 .plan-form button.danger { color: #c0392b; }
 
-/* "Next: Dec 19 · Last seen: Oct 3" under a friend's name */
-.person-meta { font-size: 0.75rem; font-weight: 400; color: var(--muted); margin-top: 1px; white-space: nowrap; }
-
 /* People section */
 .hint { font-size: 0.85rem; margin: -6px 0 8px; }
 
@@ -277,41 +268,81 @@ button.secondary {
   border: 1px solid var(--accent);
 }
 #backup-status:empty { display: none; }
+/* Friends: one compact row each - name, home, last seen - that opens into a card */
 #people-list { list-style: none; padding: 0; margin: 0 0 8px; }
-.person {
+.friend { border-top: 1px solid var(--border); }
+.friend:first-child { border-top: none; }
+.friend-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
-}
-.person:first-child { border-top: none; }
-.person-name { width: 30%; font-weight: 600; overflow-wrap: anywhere; }
-.person .person-home { flex: 1; min-width: 0; padding: 8px 10px; }
-#person-home { margin-top: 8px; }
-
-/* Filter buttons: a row that wraps onto new lines if there are many friends */
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.filter {
-  width: auto;
+  width: 100%;
   margin: 0;
-  padding: 6px 14px;
-  font-size: 0.9rem;
-  border-radius: 999px;
+  padding: 10px 0;
+  border: none;
+  border-radius: 0;
   background: transparent;
   color: var(--text);
-  border: 1px solid var(--border);
+  font-size: 0.95rem;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
 }
-.filter.active {
-  background: var(--accent);
-  color: white;
-  border-color: var(--accent);
+.friend-name { font-weight: 600; }
+.friend-home { color: var(--muted); font-size: 0.85rem; }
+.friend-seen { margin-left: auto; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.friend-row:hover .friend-name, .friend.open .friend-name { text-decoration: underline; }
+
+/* The contact card that opens under a friend's row */
+.friend-card {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg);
 }
+.friend-fields { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.friend-fields label { flex: 1 1 140px; margin: 0 0 10px; }
+.friend-fields input { margin-top: 4px; padding: 8px 10px; background: var(--card); }
+.friend-card .list-heading { margin: 4px 0 4px; }
+.friend-trips { list-style: none; padding: 0; margin: 0; }
+.friend-trip {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.friend-trip:hover .friend-trip-dates { text-decoration: underline; }
+.friend-trip-dates { font-weight: 600; white-space: nowrap; }
+.friend-trip-city { color: var(--muted); }
+.friend-trip.past { opacity: 0.55; }
+.friend-none { font-size: 0.9rem; padding: 4px 0; }
+.friend-trip-form { margin: 4px 0; }
+.friend-trip-form input[type=text] { flex: 1 1 100%; }
+.friend-trip-form .error { flex-basis: 100%; margin: 0; }
+.friend-footer { display: flex; justify-content: space-between; margin-top: 8px; }
+
+/* Small text-only buttons, like "+ Add trip" and "Remove friend" */
+.link-button {
+  width: auto;
+  margin: 0;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.link-button.danger, button.danger { color: #c0392b; }
+#person-home { margin-top: 8px; }
 
 .delete {
   width: auto;
