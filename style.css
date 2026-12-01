@@ -101,7 +101,7 @@ button {
 .trip:first-child { border-top: none; }
 .trip-info { flex: 1; }
 /* Line 1: name. Line 2: dates, bold. Line 3: place • note, small and grey */
-.trip-dates { font-weight: 600; margin-top: 1px; }
+.trip-dates { margin-top: 1px; }
 .nowrap { white-space: nowrap; }
 .trip-place, .trip-note { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
 
@@ -120,8 +120,8 @@ button {
 /* The "new friend" box sits just under the Who? dropdown */
 #new-person { margin-top: 8px; }
 
-/* Whose trip it is, small and coloured, above the dates */
-.trip-who { font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+/* Whose trip it is, and the dates: both small and coloured */
+.trip-who, .trip-dates { font-size: 0.85rem; font-weight: 600; color: var(--accent); }
 
 /* "Who's around" box: one line per person, with the dates you overlap */
 .around {
