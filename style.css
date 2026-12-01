@@ -387,3 +387,8 @@ button.secondary {
   color: var(--muted);
   border: 1px solid var(--border);
 }
+
+/* "My trips" heading with the "+ Add trip" link on the right */
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.card-head h2 { margin: 0 0 12px; }
+#new-trip-slot .plan-panel { margin: 0 0 14px; }

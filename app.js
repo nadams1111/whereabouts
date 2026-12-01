@@ -2,12 +2,8 @@
 // Lines starting with // are comments: notes for humans that the computer ignores.
 
 // ---- 1. Grab the parts of the page we need to work with ----
-const form = document.getElementById("trip-form");
-const cityInput = document.getElementById("city");
-const startInput = document.getElementById("start");
-const endInput = document.getElementById("end");
-const noteInput = document.getElementById("note");
-const errorText = document.getElementById("error");
+const addTripButton = document.getElementById("add-trip-button");
+const newTripSlot = document.getElementById("new-trip-slot");
 const tripList = document.getElementById("trip-list");
 const emptyMessage = document.getElementById("empty-message");
 const pastSection = document.getElementById("past-trips");
@@ -265,6 +261,12 @@ function renderTrips() {
   const today = todayString();
   tripList.innerHTML = ""; // clear the old lists first
   pastList.innerHTML = "";
+
+  // Adding a trip? Show the form at the top, and hide the "+ Add trip" link
+  newTripSlot.innerHTML = "";
+  const adding = editingMyTrip === "new";
+  if (adding) newTripSlot.appendChild(renderFriendTripForm(ME, null));
+  addTripButton.hidden = adding;
 
   // Only YOUR trips here; friends' trips live on their contact cards
   const visible = trips.filter((t) => t.who === ME);
@@ -538,7 +540,7 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
 // ---- 6b. Friends: compact rows that open into a contact card ----
 let openFriend = null;          // whose card is open (null = none)
 let editingFriendTrip = null;   // trip being edited on that card: an id, "new", or null
-let editingMyTrip = null;       // which of MY trips is being edited (an id, or null)
+let editingMyTrip = null;       // which of MY trips is being edited: an id, "new", or null
 let showAllPlansFor = null;     // whose card shows their full plans history
 
 // If this city was typed before ("new york city" vs "New York City"), reuse that
@@ -898,33 +900,9 @@ personForm.addEventListener("submit", (event) => {
   render();
 });
 
-// ---- 7. What happens when you press "Add trip" ----
-form.addEventListener("submit", (event) => {
-  event.preventDefault(); // stop the browser's default behaviour (reloading the page)
-
-  const who = ME; // this form is for your trips; friends' trips go on their cards
-
-  // Check the dates make sense
-  if (endInput.value < startInput.value) {
-    errorText.textContent = "The 'To' date can't be before the 'From' date.";
-    errorText.hidden = false;
-    return; // stop here, don't save
-  }
-  errorText.hidden = true;
-
-  const city = tidyCity(cityInput.value); // reuse an existing spelling of the city
-
-  trips.push({
-    id: Date.now(), // a unique number so we can find this trip again to delete it
-    who,
-    city,
-    start: startInput.value,
-    end: endInput.value,
-    note: noteInput.value.trim(),
-  });
-
-  saveTrips(trips);
-  form.reset(); // empty the form, ready for the next trip
+// ---- 7. "+ Add trip" opens the add form at the top of My trips ----
+addTripButton.addEventListener("click", () => {
+  editingMyTrip = "new";
   render();
 });
 

@@ -6,9 +6,9 @@
   <!-- This line makes the page fit phone screens properly -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Whereabouts</title>
-  <!-- Load our styling file. The ?v=22 is a version number: bump it on every
+  <!-- Load our styling file. The ?v=23 is a version number: bump it on every
        update so phones download the new file instead of an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
   <!-- The "body" is everything you actually see on the page -->
@@ -21,12 +21,18 @@
     <!-- SECTION 1: your trips. It starts empty; app.js fills it in.
          (Friends' trips live on their contact cards, further down.) -->
     <section class="card">
-      <h2>My trips</h2>
+      <!-- Heading with a "+ Add trip" link on the right -->
+      <div class="card-head">
+        <h2>My trips</h2>
+        <button id="add-trip-button" type="button" class="link-button">+ Add trip</button>
+      </div>
+      <!-- The add-trip form appears here when the link is clicked -->
+      <div id="new-trip-slot"></div>
 
       <!-- Current and future trips -->
       <h3 class="list-heading">Upcoming</h3>
       <ul id="trip-list"></ul>
-      <p id="empty-message" class="muted">No upcoming trips. Add one below!</p>
+      <p id="empty-message" class="muted">No upcoming trips.</p>
 
       <!-- Trips that have ended, folded away (most recent first) -->
       <details id="past-trips" class="past-trips" hidden>
@@ -35,33 +41,7 @@
       </details>
     </section>
 
-    <!-- SECTION 2: the form for adding a trip -->
-    <section class="card">
-      <h2>Add a trip</h2>
-      <form id="trip-form">
-        <label for="city">Where?</label>
-        <input id="city" type="text" placeholder="e.g. New York City" required>
-
-        <div class="dates">
-          <div>
-            <label for="start">From</label>
-            <input id="start" type="date" required>
-          </div>
-          <div>
-            <label for="end">To</label>
-            <input id="end" type="date" required>
-          </div>
-        </div>
-
-        <label for="note">Note (optional)</label>
-        <input id="note" type="text" placeholder="e.g. Work conference">
-
-        <p id="error" class="error" hidden></p>
-        <button type="submit">Add trip</button>
-      </form>
-    </section>
-
-    <!-- SECTION 3: friends. Each row opens into a contact card. -->
+    <!-- SECTION 2: friends. Each row opens into a contact card. -->
     <section class="card">
       <h2>Friends</h2>
 
@@ -77,7 +57,7 @@
       </form>
     </section>
 
-    <!-- SECTION 4: settings, folded away until clicked.
+    <!-- SECTION 3: settings, folded away until clicked.
          <details> is a built-in collapsible box; <summary> is the part you click. -->
     <details class="settings">
       <summary>Settings</summary>
@@ -99,6 +79,6 @@
   </main>
 
   <!-- Load our behaviour file last, once the page above exists -->
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
