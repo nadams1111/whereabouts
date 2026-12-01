@@ -89,9 +89,11 @@ function savePlans(plans) {
 // - "Dec 19" (no time) is dropped if there's also "Dec 19 · AM" or "· PM"
 // - two plans with the same time on the same day become one
 // "Dec 19 · AM" and "Dec 19 · PM" both stay: you might see someone twice.
+// Also drops "orphan" plans whose trip has been deleted.
 function tidyPlans(list) {
   const kept = [];
   for (const plan of list) {
+    if (!trips.some((t) => t.id === plan.tripId)) continue; // its trip is gone
     const sameDay = (p) => p.who === plan.who && p.tripId === plan.tripId && p.date === plan.date;
     if (!plan.part && list.some((p) => sameDay(p) && p.part)) continue; // a timed plan exists
     if (kept.some((p) => sameDay(p) && (p.part || "") === (plan.part || ""))) continue; // exact repeat
@@ -101,6 +103,7 @@ function tidyPlans(list) {
 }
 
 let plans = tidyPlans(loadPlans());
+savePlans(plans); // store the tidied list, so leftovers are gone for good
 
 // ---- 3. Helpers ----
 // Today's date written as "2026-11-30", the same format the date boxes use,
