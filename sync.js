@@ -57,6 +57,26 @@
     statusEl.className = "sync-status" + (kind ? " " + kind : "");
   }
 
+  // When syncing fails: say so under the title, and show the database's own
+  // explanation in Settings -> Sync, so the cause can be found and fixed
+  const errorEl = document.getElementById("sync-error");
+  function reportProblem(step, err) {
+    console.warn(`Whereabouts sync (${step}) failed:`, err);
+    if (!navigator.onLine) {
+      showStatus("Offline: changes saved on this device", "warn");
+      return;
+    }
+    showStatus("Couldn't sync (details in Settings)", "warn");
+    const detail = (err && (err.message || err.error_description || err.msg)) || String(err);
+    const code = err && err.code ? ` [${err.code}]` : "";
+    errorEl.textContent = `Last problem (${step}): ${detail}${code}`;
+    errorEl.hidden = false;
+  }
+  function clearProblem() {
+    errorEl.hidden = true;
+    errorEl.textContent = "";
+  }
+
   // Everything the app knows, as one bundle (the same shape as a backup file)
   function bundle() {
     return { app: "whereabouts", version: 1, trips, people, plans };
@@ -144,7 +164,7 @@
         // Nothing online yet: upload what this device has (if anything)
         busy = false;
         if (hasLocalData()) await push();
-        else showStatus("Synced", "ok");
+        else showStatus("Synced", "ok"); clearProblem();
         return;
       }
 
@@ -170,7 +190,7 @@
         // Online copy hasn't changed since we last matched it
         busy = false;
         if (isDirty()) await push();
-        else showStatus("Synced", "ok");
+        else showStatus("Synced", "ok"); clearProblem();
         return;
       }
 
@@ -198,7 +218,7 @@
         applyBundle(online);
         setLocal(SYNCED_AT_KEY, row.updated_at);
         setDirty(false);
-        showStatus("Synced", "ok");
+        showStatus("Synced", "ok"); clearProblem();
         busy = false;
       } else {
         busy = false;
@@ -206,8 +226,7 @@
       }
     } catch (err) {
       busy = false;
-      showStatus(navigator.onLine ? "Couldn't sync" : "Offline: changes saved on this device", "warn");
-      console.warn("Whereabouts sync (download) failed:", err);
+      reportProblem("download", err);
     }
   }
 
@@ -237,10 +256,9 @@
       if (error) throw error;
       setLocal(SYNCED_AT_KEY, saved.updated_at);
       setDirty(false);
-      showStatus("Synced", "ok");
+      showStatus("Synced", "ok"); clearProblem();
     } catch (err) {
-      showStatus(navigator.onLine ? "Couldn't sync" : "Offline: changes saved on this device", "warn");
-      console.warn("Whereabouts sync (upload) failed:", err);
+      reportProblem("upload", err);
     } finally {
       busy = false;
     }
