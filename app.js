@@ -605,8 +605,8 @@ function renderPeople() {
     homeEl.textContent = people[name] || "";
     const seenEl = document.createElement("span");
     seenEl.className = "friend-seen";
-    // Last plans: the latest plan date with them, past or upcoming
-    const latest = plans.filter((p) => p.who === name).map((p) => p.date).sort().pop();
+    // Last plans: the most recent plan date with them that has already passed
+    const latest = plans.filter((p) => p.who === name && planIsPast(p)).map((p) => p.date).sort().pop();
     seenEl.textContent = latest ? shortDateWithYear(latest) : "";
     row.append(nameEl, homeEl, seenEl);
     row.addEventListener("click", () => {
@@ -838,6 +838,16 @@ function renderFriendTripForm(name, trip) {
     del.className = "secondary danger";
     del.textContent = "Delete";
     del.addEventListener("click", () => {
+      // Your own trips: ask first, and say how many plans go with it
+      if (name === ME) {
+        const tripPlans = plans.filter((p) => p.tripId === trip.id).length;
+        const extra = tripPlans === 0 ? "" :
+          `\n\nThis also removes ${tripPlans} plan${tripPlans === 1 ? "" : "s"} on this trip.`;
+        const ok = confirm(`Delete your ${trip.city} trip (${prettyDate(trip.start)} – ${prettyDate(trip.end)})?${extra}`);
+        if (!ok) return;
+        plans = plans.filter((p) => p.tripId !== trip.id);
+        savePlans(plans);
+      }
       trips = trips.filter((t) => t.id !== trip.id);
       saveTrips(trips);
       close();
