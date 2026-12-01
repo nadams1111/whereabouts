@@ -239,12 +239,19 @@ function numDate(dateString) {
   return `${m}/${d}`;
 }
 
-// Someone's ranges as short lines: ["whole trip"] or ["12/16–12/18", "12/28–1/5"]
-function rangeLines(ranges, trip) {
+// One range, as short as possible: "12/20", "12/16–20" (same month), "12/25–1/5"
+function shortRange([a, b]) {
+  if (a === b) return numDate(a);
+  if (a.slice(0, 7) === b.slice(0, 7)) return `${numDate(a)}–${Number(b.slice(8))}`;
+  return `${numDate(a)}–${numDate(b)}`;
+}
+
+// Someone's ranges: ["whole trip"] or ["12/16–20", "12/28–1/5"] (shown with commas)
+function rangeParts(ranges, trip) {
   if (ranges.length === 1 && ranges[0][0] === trip.start && ranges[0][1] === trip.end) {
     return ["whole trip"];
   }
-  return ranges.map(([a, b]) => (a === b ? numDate(a) : `${numDate(a)}–${numDate(b)}`));
+  return ranges.map(shortRange);
 }
 
 // ---- 6. Draw the list of trips on the page ----
@@ -281,12 +288,28 @@ function renderTrip(trip) {
   const item = document.createElement("li");
   item.className = "trip";
 
-  // textContent (not innerHTML) safely displays whatever was typed
-  const info = document.createElement("div");
+  // Editing this trip? Show the form (where, dates, note) instead of the details
+  if (editingMyTrip === trip.id) {
+    item.appendChild(renderFriendTripForm(ME, trip));
+    const around = whoIsAround(trip);
+    if (around.length > 0) item.appendChild(renderAround(trip, around));
+    return item;
+  }
+
+  // The details are a button: click the dates or place to edit the trip.
+  // textContent (not innerHTML) safely displays whatever was typed.
+  const info = document.createElement("button");
+  info.type = "button";
   info.className = "trip-info";
+  info.setAttribute("aria-label", `Edit trip to ${trip.city}`);
+  info.addEventListener("click", () => {
+    editingMyTrip = trip.id;
+    render();
+  });
 
   // Line 1: the dates, plus a "Now" badge if it's happening today
-  const dates = document.createElement("div");
+  // (spans, not divs: a button can only hold inline pieces)
+  const dates = document.createElement("span");
   dates.className = "trip-dates";
   const range = document.createElement("span");
   range.className = "nowrap"; // never split the dates across two lines
@@ -300,7 +323,7 @@ function renderTrip(trip) {
   }
 
   // Line 2 (small): where, and the note if there is one ("Chicago • Conference")
-  const place = document.createElement("div");
+  const place = document.createElement("span");
   place.className = "trip-place";
   place.textContent = trip.note ? `${trip.city} • ${trip.note}` : trip.city;
 
@@ -309,16 +332,7 @@ function renderTrip(trip) {
   // On YOUR trips: who else is there, when, and your plans with them
   const around = trip.who === ME ? whoIsAround(trip) : [];
 
-  const deleteButton = document.createElement("button");
-  deleteButton.className = "delete";
-  deleteButton.textContent = "Delete";
-  deleteButton.addEventListener("click", () => {
-    trips = trips.filter((t) => t.id !== trip.id);
-    saveTrips(trips);
-    render();
-  });
-
-  item.append(info, deleteButton);
+  item.append(info);
   // The table goes underneath, using the card's full width
   if (around.length > 0) item.appendChild(renderAround(trip, around));
   return item;
@@ -363,14 +377,17 @@ function renderAround(trip, around) {
       render();
     });
 
-    // Column 2: when they're around, one date range per line ("12/16–12/18")
+    // Column 2: when they're around, e.g. "12/16–20, 1/1–5". Each range stays in
+    // one piece; if the column is too narrow, it wraps after a comma.
     const when = document.createElement("div");
     when.className = "around-dates";
-    for (const text of rangeLines(ranges, trip)) {
-      const line = document.createElement("div");
-      line.textContent = text;
-      when.appendChild(line);
-    }
+    rangeParts(ranges, trip).forEach((text, i) => {
+      if (i > 0) when.append(", ");
+      const part = document.createElement("span");
+      part.className = "nowrap";
+      part.textContent = text;
+      when.appendChild(part);
+    });
 
     // Column 3: plans, one per line. Clicking one opens it for editing.
     const planCol = renderPlanColumn(theirPlans, key, isOpen);
@@ -515,6 +532,7 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
 // ---- 6b. Friends: compact rows that open into a contact card ----
 let openFriend = null;          // whose card is open (null = none)
 let editingFriendTrip = null;   // trip being edited on that card: an id, "new", or null
+let editingMyTrip = null;       // which of MY trips is being edited (an id, or null)
 
 // If this city was typed before ("new york city" vs "New York City"), reuse that
 // spelling - from any trip or anyone's home city
@@ -703,7 +721,8 @@ function renderFriendCard(name) {
   return card;
 }
 
-// Add or edit one of a friend's trips: where, from, to, then Save/Delete/Cancel
+// Add or edit a trip: where, from, to (plus a note on your own trips),
+// then Save/Delete/Cancel. Used on friends' cards and on My trips.
 function renderFriendTripForm(name, trip) {
   const form = document.createElement("form");
   form.className = "plan-panel plan-form friend-trip-form";
@@ -732,6 +751,14 @@ function renderFriendTripForm(name, trip) {
     if (!end.value || end.value < start.value) end.value = start.value;
   });
 
+  // A note, on your own trips only ("Conference", "Holidays with family")
+  const note = document.createElement("input");
+  note.type = "text";
+  note.className = "trip-note-input";
+  note.placeholder = "Note (optional)";
+  note.value = trip ? trip.note || "" : "";
+  note.setAttribute("aria-label", "Note");
+
   const error = document.createElement("p");
   error.className = "error";
   error.hidden = true;
@@ -745,6 +772,7 @@ function renderFriendTripForm(name, trip) {
 
   const close = () => {
     editingFriendTrip = null;
+    editingMyTrip = null;
     render();
   };
   if (trip) {
@@ -766,7 +794,9 @@ function renderFriendTripForm(name, trip) {
   cancel.addEventListener("click", close);
   buttons.appendChild(cancel);
 
-  form.append(city, start, end, error, buttons);
+  form.append(city, start, end);
+  if (name === ME) form.appendChild(note);
+  form.append(error, buttons);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (end.value < start.value) {
@@ -774,8 +804,9 @@ function renderFriendTripForm(name, trip) {
       error.hidden = false;
       return;
     }
+    const keptNote = name === ME ? note.value.trim() : (trip ? trip.note || "" : "");
     const updated = { id: trip ? trip.id : Date.now(), who: name, city: tidyCity(city.value),
-      start: start.value, end: end.value, note: trip ? trip.note || "" : "" };
+      start: start.value, end: end.value, note: keptNote };
     trips = trip ? trips.map((t) => (t.id === trip.id ? updated : t)) : [...trips, updated];
     saveTrips(trips);
     close();

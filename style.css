@@ -101,7 +101,27 @@ button {
   border-top: 1px solid var(--border);
 }
 .trip:first-child { border-top: none; }
-.trip-info { flex: 1; }
+/* The trip details are a button (click to edit), styled like plain text */
+.trip-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.trip-info:hover .trip-dates { text-decoration: underline; }
+.trip > .plan-panel { flex-basis: 100%; margin: 0; }
+.trip-note-input { flex: 1 1 100%; }
 /* Line 1: name. Line 2: dates, bold. Line 3: place • note, small and grey */
 .trip-dates { margin-top: 1px; }
 .nowrap { white-space: nowrap; }
@@ -135,7 +155,7 @@ button {
    row (and the headings) line up, even when a row has no plans. */
 .around-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6.4rem 5.2rem;
+  grid-template-columns: minmax(0, 1fr) 8.5rem 5.2rem;
   gap: 0 12px;
   align-items: start;
 }
@@ -149,7 +169,6 @@ button {
 }
 .around ul { list-style: none; padding: 0; margin: 4px 0 0; }
 .around li { padding: 5px 0; font-size: 0.9rem; border-top: 1px solid var(--border); }
-.around li:first-child { border-top: none; }
 
 /* Column 1: the name is a button, styled like plain text */
 .around-name {
@@ -168,7 +187,7 @@ button {
 .around-name:hover, .around-name.open { text-decoration: underline; }
 
 /* Column 2: dates they're around, one range per line */
-.around-dates { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.around-dates { color: var(--muted); font-variant-numeric: tabular-nums; }
 .plan-pick { white-space: nowrap; }
 
 /* Column 3: plans, one per line. Each is a button styled like pink text. */
@@ -182,7 +201,7 @@ button {
   background: transparent;
   color: var(--now);
   font-size: inherit;
-  font-weight: 600;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
@@ -198,7 +217,7 @@ button {
 
 /* Narrow phones: two columns. Plans sit under the dates, so names have room. */
 @media (max-width: 400px) {
-  .around-grid { grid-template-columns: minmax(0, 1fr) 6.4rem; }
+  .around-grid { grid-template-columns: minmax(0, 1fr) 9.5rem; }
   .around-head span:nth-child(3) { display: none; }  /* hide the PLANS heading */
   .around-plans { grid-column: 2; margin-top: 2px; }
 }
