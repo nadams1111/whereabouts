@@ -6,6 +6,7 @@
   --bg: #f4f1ec;
   --card: #ffffff;
   --text: #1b2a4a;    /* navy */
+  --ink: #111111;     /* true black, for trip dates */
   --muted: #64708a;
   --accent: #1e3a6e;  /* navy */
   --now: #c2416f;     /* rose pink */
@@ -18,6 +19,7 @@
     --bg: #15191d;
     --card: #1f252b;
     --text: #eef0f2;
+    --ink: #ffffff;   /* white in dark mode, so dates stay readable */
     --muted: #9aa3ad;
     --accent: #3d5fa3;  /* lighter navy so it shows up on dark backgrounds */
     --now: #d4507f;     /* rose pink, slightly brighter for dark backgrounds */
@@ -120,8 +122,11 @@ button {
 /* The "new friend" box sits just under the Who? dropdown */
 #new-person { margin-top: 8px; }
 
-/* Whose trip it is, and the dates: both small and coloured */
-.trip-who, .trip-dates { font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+/* Whose trip it is, and the dates: same size and weight.
+   Names in navy, dates in black. */
+.trip-who, .trip-dates { font-size: 0.85rem; font-weight: 600; }
+.trip-who { color: var(--accent); }
+.trip-dates { color: var(--ink); }
 
 /* "Who's around" box: one line per person, with the dates you overlap */
 .around {
