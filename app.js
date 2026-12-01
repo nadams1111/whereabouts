@@ -269,26 +269,34 @@ function renderTrips() {
     const info = document.createElement("div");
     info.className = "trip-info";
 
-    const who = document.createElement("div");
-    who.className = "trip-who";
-    who.textContent = trip.who;
-
-    const city = document.createElement("div");
-    city.className = "trip-city";
-    city.textContent = trip.city;
+    // Line 1 (big): the dates, plus a "Now" badge if it's happening today
+    const dates = document.createElement("div");
+    dates.className = "trip-dates";
+    const range = document.createElement("span");
+    range.className = "nowrap"; // never split the dates across two lines
+    range.textContent = `${prettyDate(trip.start)} → ${prettyDate(trip.end)}`;
+    dates.appendChild(range);
     if (isNow) {
       const badge = document.createElement("span");
       badge.className = "badge";
       badge.textContent = "Now";
-      city.appendChild(badge);
+      dates.appendChild(badge);
     }
 
-    const dates = document.createElement("div");
-    dates.className = "trip-dates";
-    dates.textContent = `${prettyDate(trip.start)} → ${prettyDate(trip.end)}`;
+    // Line 2 (small): where, with the friend's name in front ("Sam · Chicago")
+    const place = document.createElement("div");
+    place.className = "trip-place";
+    if (trip.who !== ME) {
+      const who = document.createElement("span");
+      who.className = "trip-who";
+      who.textContent = trip.who;
+      place.append(who, " · ");
+    }
+    place.append(trip.city);
 
-    info.append(who, city, dates);
+    info.append(dates, place);
 
+    // Line 3 (small): the note, if there is one
     if (trip.note) {
       const note = document.createElement("div");
       note.className = "trip-note";
@@ -296,8 +304,8 @@ function renderTrips() {
       info.appendChild(note);
     }
 
-    // The overlap feature: who else is in this city, and exactly when?
-    const around = whoIsAround(trip);
+    // The overlap feature, on YOUR trips only: who else is there, and exactly when?
+    const around = trip.who === ME ? whoIsAround(trip) : [];
     if (around.length > 0) {
       const box = document.createElement("div");
       box.className = "around";

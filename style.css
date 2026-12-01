@@ -100,8 +100,10 @@ button {
 }
 .trip:first-child { border-top: none; }
 .trip-info { flex: 1; }
-.trip-city { font-weight: 600; }
-.trip-dates, .trip-note { font-size: 0.9rem; color: var(--muted); }
+/* Line 1: dates, big and bold. Lines 2-3: place and note, small and grey */
+.trip-dates { font-weight: 600; }
+.nowrap { white-space: nowrap; }
+.trip-place, .trip-note { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
 
 .badge {
   font-size: 0.75rem;
@@ -118,14 +120,8 @@ button {
 /* The "new friend" box sits just under the Who? dropdown */
 #new-person { margin-top: 8px; }
 
-/* Small name label above each trip's city */
-.trip-who {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--accent);
-}
+/* Friend's name at the start of the place line ("Sam · Chicago") */
+.trip-who { font-weight: 600; color: var(--accent); }
 
 /* "Who's around" box: one line per person, with the dates you overlap */
 .around {

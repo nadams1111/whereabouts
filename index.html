@@ -6,9 +6,9 @@
   <!-- This line makes the page fit phone screens properly -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Whereabouts</title>
-  <!-- Load our styling file. The ?v=7 is a version number: bump it on every
+  <!-- Load our styling file. The ?v=8 is a version number: bump it on every
        update so phones download the new file instead of an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <!-- The "body" is everything you actually see on the page -->
@@ -18,7 +18,16 @@
   </header>
 
   <main>
-    <!-- SECTION 1: the form for adding a trip -->
+    <!-- SECTION 1: the list of trips. It starts empty; app.js fills it in. -->
+    <section class="card">
+      <h2>Trips</h2>
+      <!-- Filter buttons (Everyone / Me / each friend). app.js creates them. -->
+      <div id="filters" class="filters"></div>
+      <ul id="trip-list"></ul>
+      <p id="empty-message" class="muted">No trips yet. Add one below!</p>
+    </section>
+
+    <!-- SECTION 2: the form for adding a trip -->
     <section class="card">
       <h2>Add a trip</h2>
       <form id="trip-form">
@@ -50,15 +59,6 @@
       </form>
     </section>
 
-    <!-- SECTION 2: the list of trips. It starts empty; app.js fills it in. -->
-    <section class="card">
-      <h2>Trips</h2>
-      <!-- Filter buttons (Everyone / Me / each friend). app.js creates them. -->
-      <div id="filters" class="filters"></div>
-      <ul id="trip-list"></ul>
-      <p id="empty-message" class="muted">No trips yet. Add one above!</p>
-    </section>
-
     <!-- SECTION 3: friends and where they usually live -->
     <section class="card">
       <h2>Friends</h2>
@@ -87,6 +87,6 @@
   </main>
 
   <!-- Load our behaviour file last, once the page above exists -->
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
