@@ -434,6 +434,17 @@ function renderPlanLine(theirPlans) {
   return line;
 }
 
+// The best day to suggest for a new plan: the first day they're around that
+// isn't already over. If the whole trip is in the past (logging a visit
+// afterwards), just the first day they were around.
+function firstUsefulDay(ranges) {
+  const today = todayString();
+  for (const [start, end] of ranges) {
+    if (end >= today) return start > today ? start : today;
+  }
+  return ranges[0][0];
+}
+
 // Open view: existing plans with a remove button, then a small form to add one
 function renderPlanPanel(person, trip, ranges, theirPlans) {
   const panel = document.createElement("div");
@@ -467,6 +478,7 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
   date.required = true;
   date.min = ranges[0][0];                 // first day they're around
   date.max = ranges[ranges.length - 1][1]; // last day they're around
+  date.value = firstUsefulDay(ranges);     // so the calendar opens on the trip, not today
   date.setAttribute("aria-label", `Date to see ${person}`);
 
   const part = document.createElement("select");
