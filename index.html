@@ -6,9 +6,9 @@
   <!-- This line makes the page fit phone screens properly -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Whereabouts</title>
-  <!-- Load our styling file. The ?v=4 is a version number: bump it on every
+  <!-- Load our styling file. The ?v=5 is a version number: bump it on every
        update so phones download the new file instead of an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <!-- The "body" is everything you actually see on the page -->
@@ -62,9 +62,17 @@
     <!-- SECTION 3: people and where they usually live -->
     <section class="card">
       <h2>People</h2>
-      <p class="muted hint">Where each person usually lives. If you visit a friend's home city, it counts as a match.</p>
-      <!-- One row per person. app.js fills it in. -->
+
+      <!-- Your own home, kept separate from the friends list -->
+      <label for="my-home">Your home city</label>
+      <input id="my-home" type="text" placeholder="e.g. Boston">
+      <p class="muted hint">Lets the app spot friends visiting your city.</p>
+
+      <!-- One row per friend. app.js fills it in. -->
+      <h3>Friends</h3>
+      <p class="muted hint">Where each friend lives. If you visit their city, it counts as a match.</p>
       <ul id="people-list"></ul>
+      <p id="no-friends" class="muted">No friends added yet.</p>
 
       <form id="person-form">
         <label for="person-name">Add a friend</label>
@@ -76,6 +84,6 @@
   </main>
 
   <!-- Load our behaviour file last, once the page above exists -->
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

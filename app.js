@@ -14,6 +14,8 @@ const filtersBox = document.getElementById("filters");
 const tripList = document.getElementById("trip-list");
 const emptyMessage = document.getElementById("empty-message");
 const peopleList = document.getElementById("people-list");
+const noFriendsMessage = document.getElementById("no-friends");
+const myHomeInput = document.getElementById("my-home");
 const personForm = document.getElementById("person-form");
 const personNameInput = document.getElementById("person-name");
 const personHomeInput = document.getElementById("person-home");
@@ -266,11 +268,14 @@ function renderTrips() {
   emptyMessage.hidden = visible.length > 0;
 }
 
-// ---- 6b. Draw the People list: each person and where they live ----
+// ---- 6b. Draw the People section: your home, then each friend and where they live ----
 function renderPeople() {
+  myHomeInput.value = people[ME] || "";
   peopleList.innerHTML = "";
+  const friends = friendNames();
+  noFriendsMessage.hidden = friends.length > 0;
 
-  for (const name of [ME, ...friendNames()]) {
+  for (const name of friends) {
     const row = document.createElement("li");
     row.className = "person";
 
@@ -291,27 +296,29 @@ function renderPeople() {
       renderTrips(); // matches may have changed
     });
 
-    row.append(label, home);
+    const remove = document.createElement("button");
+    remove.className = "delete";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      if (!confirm(`Remove ${name} and all of their trips?`)) return;
+      delete people[name];
+      trips = trips.filter((t) => t.who !== name);
+      savePeople(people);
+      saveTrips(trips);
+      render();
+    });
 
-    // Friends can be removed (you can't remove yourself)
-    if (name !== ME) {
-      const remove = document.createElement("button");
-      remove.className = "delete";
-      remove.textContent = "Remove";
-      remove.addEventListener("click", () => {
-        if (!confirm(`Remove ${name} and all of their trips?`)) return;
-        delete people[name];
-        trips = trips.filter((t) => t.who !== name);
-        savePeople(people);
-        saveTrips(trips);
-        render();
-      });
-      row.appendChild(remove);
-    }
-
+    row.append(label, home, remove);
     peopleList.appendChild(row);
   }
 }
+
+// Your home city: saved as soon as you leave the box
+myHomeInput.addEventListener("change", () => {
+  people[ME] = myHomeInput.value.trim();
+  savePeople(people);
+  renderTrips(); // matches may have changed
+});
 
 // Redraw everything that depends on the trips and people
 function render() {
