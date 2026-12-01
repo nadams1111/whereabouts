@@ -376,7 +376,6 @@ button.secondary {
   font-weight: 600;
 }
 .link-button.danger, button.danger { color: #c0392b; }
-#person-home { margin-top: 8px; }
 
 .delete {
   width: auto;
@@ -391,4 +390,4 @@ button.secondary {
 /* "My trips" heading with the "+ Add trip" link on the right */
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .card-head h2 { margin: 0 0 12px; }
-#new-trip-slot .plan-panel { margin: 0 0 14px; }
+#new-trip-slot .plan-panel, #new-friend-slot .plan-panel { margin: 0 0 14px; }

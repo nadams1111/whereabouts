@@ -12,9 +12,8 @@ const pastList = document.getElementById("past-list");
 const peopleList = document.getElementById("people-list");
 const noFriendsMessage = document.getElementById("no-friends");
 const myHomeInput = document.getElementById("my-home");
-const personForm = document.getElementById("person-form");
-const personNameInput = document.getElementById("person-name");
-const personHomeInput = document.getElementById("person-home");
+const addFriendButton = document.getElementById("add-friend-button");
+const newFriendSlot = document.getElementById("new-friend-slot");
 
 const ME = "Me";                 // the name used for your own trips
 
@@ -575,6 +574,12 @@ function renameFriend(oldName, typed) {
 
 function renderPeople() {
   myHomeInput.value = people[ME] || "";
+
+  // Adding a friend? Show the form at the top, and hide the "+ Add friend" link
+  newFriendSlot.innerHTML = "";
+  if (addingFriend) newFriendSlot.appendChild(renderAddFriendForm());
+  addFriendButton.hidden = addingFriend;
+
   peopleList.innerHTML = "";
   const friends = friendNames();
   noFriendsMessage.hidden = friends.length > 0;
@@ -887,18 +892,62 @@ function render() {
   renderPeople();
 }
 
-// What happens when you press "Add friend"
-personForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const name = matchName(personNameInput.value);
-  if (!name) return;
-  const home = personHomeInput.value.trim();
-  // Add them; if they already exist, only update their home if one was typed
-  if (home || !(name in people)) people[name] = home;
-  savePeople(people);
-  personForm.reset();
+// "+ Add friend" opens a small form at the top of Friends
+let addingFriend = false;
+
+addFriendButton.addEventListener("click", () => {
+  addingFriend = true;
   render();
 });
+
+function renderAddFriendForm() {
+  const form = document.createElement("form");
+  form.className = "plan-panel plan-form";
+
+  const name = document.createElement("input");
+  name.type = "text";
+  name.required = true;
+  name.placeholder = "Name";
+  name.setAttribute("aria-label", "Name");
+
+  const home = document.createElement("input");
+  home.type = "text";
+  home.placeholder = "Lives in (e.g. Chicago)";
+  home.setAttribute("aria-label", "Lives in");
+
+  const buttons = document.createElement("div");
+  buttons.className = "plan-buttons";
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.textContent = "Add friend";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "secondary";
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("click", () => {
+    addingFriend = false;
+    render();
+  });
+  buttons.append(save, cancel);
+
+  form.append(name, home, buttons);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const who = matchName(name.value); // "kate" -> "Kate" if she already exists
+    if (!who || who === ME) return;
+    const city = home.value.trim() ? tidyCity(home.value) : "";
+    // Add them; if they already exist, only update their home if one was typed
+    if (city || !(who in people)) people[who] = city;
+    savePeople(people);
+    addingFriend = false;
+    openFriend = who;          // open their card, ready to add their trips
+    editingFriendTrip = null;
+    render();
+  });
+  // Put the cursor in the Name box straight away
+  setTimeout(() => name.focus(), 0);
+  return form;
+}
 
 // ---- 7. "+ Add trip" opens the add form at the top of My trips ----
 addTripButton.addEventListener("click", () => {

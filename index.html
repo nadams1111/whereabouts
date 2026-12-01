@@ -6,9 +6,9 @@
   <!-- This line makes the page fit phone screens properly -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Whereabouts</title>
-  <!-- Load our styling file. The ?v=23 is a version number: bump it on every
+  <!-- Load our styling file. The ?v=24 is a version number: bump it on every
        update so phones download the new file instead of an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
   <!-- The "body" is everything you actually see on the page -->
@@ -43,18 +43,17 @@
 
     <!-- SECTION 2: friends. Each row opens into a contact card. -->
     <section class="card">
-      <h2>Friends</h2>
+      <!-- Heading with a "+ Add friend" link on the right -->
+      <div class="card-head">
+        <h2>Friends</h2>
+        <button id="add-friend-button" type="button" class="link-button">+ Add friend</button>
+      </div>
+      <!-- The add-friend form appears here when the link is clicked -->
+      <div id="new-friend-slot"></div>
 
       <!-- One row per friend. app.js fills it in. -->
       <ul id="people-list"></ul>
       <p id="no-friends" class="muted">No friends added yet.</p>
-
-      <form id="person-form">
-        <label for="person-name">Add a friend</label>
-        <input id="person-name" type="text" placeholder="Name" required>
-        <input id="person-home" type="text" placeholder="Lives in (e.g. Chicago)">
-        <button type="submit">Add friend</button>
-      </form>
     </section>
 
     <!-- SECTION 3: settings, folded away until clicked.
@@ -79,6 +78,6 @@
   </main>
 
   <!-- Load our behaviour file last, once the page above exists -->
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>
