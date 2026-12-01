@@ -6,9 +6,9 @@
   <!-- This line makes the page fit phone screens properly -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Whereabouts</title>
-  <!-- Load our styling file. The ?v=12 is a version number: bump it on every
+  <!-- Load our styling file. The ?v=13 is a version number: bump it on every
        update so phones download the new file instead of an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <!-- The "body" is everything you actually see on the page -->
@@ -83,10 +83,21 @@
       <label for="my-home">Your home city</label>
       <input id="my-home" type="text" placeholder="e.g. Boston">
       <p class="muted hint">Lets the app spot friends visiting your city.</p>
+
+      <!-- Backup: save everything to a file, or load it back -->
+      <label>Backup</label>
+      <p class="muted hint">Your trips, friends and plans are saved only in this browser. Download a backup now and then, and use it to restore or to copy everything to another device.</p>
+      <div class="backup-buttons">
+        <button id="export-button" type="button">Download backup</button>
+        <button id="import-button" type="button" class="secondary">Restore from backup…</button>
+      </div>
+      <!-- The real file picker is hidden; the Restore button opens it -->
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+      <p id="backup-status" class="muted hint"></p>
     </details>
   </main>
 
   <!-- Load our behaviour file last, once the page above exists -->
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

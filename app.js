@@ -573,5 +573,95 @@ form.addEventListener("submit", (event) => {
   whoSelect.value = who; // keep the same person selected, handy for adding several trips
 });
 
-// ---- 8. Draw everything once when the page first opens ----
+// ---- 8. Backup: download everything as a file, or restore from one ----
+const exportButton = document.getElementById("export-button");
+const importButton = document.getElementById("import-button");
+const importFile = document.getElementById("import-file");
+const backupStatus = document.getElementById("backup-status");
+const LAST_BACKUP_KEY = "whereabouts-last-backup";
+
+function showBackupStatus(message) {
+  backupStatus.textContent = message;
+}
+
+function showLastBackup() {
+  let last = null;
+  try { last = localStorage.getItem(LAST_BACKUP_KEY); } catch { /* ignore */ }
+  showBackupStatus(last ? `Last backup: ${dateWithYear(last)}` : "No backup downloaded yet.");
+}
+
+exportButton.addEventListener("click", () => {
+  // Bundle everything into one object, then turn it into text (JSON)
+  const backup = {
+    app: "whereabouts",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    trips,
+    people,
+    plans,
+  };
+  const text = JSON.stringify(backup, null, 2); // the 2 adds indents so it's readable
+
+  // Make a temporary download link for that text, click it, then tidy up
+  const file = new Blob([text], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = `whereabouts-backup-${todayString()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+
+  try { localStorage.setItem(LAST_BACKUP_KEY, todayString()); } catch { /* ignore */ }
+  showBackupStatus(`Backup downloaded: ${link.download} (check your Downloads folder).`);
+});
+
+// The visible button opens the hidden file picker
+importButton.addEventListener("click", () => importFile.click());
+
+importFile.addEventListener("change", async () => {
+  const chosen = importFile.files[0];
+  importFile.value = ""; // so choosing the same file again still works
+  if (!chosen) return;
+
+  let backup;
+  try {
+    backup = JSON.parse(await chosen.text());
+  } catch {
+    showBackupStatus("That file couldn't be read. Is it a Whereabouts backup?");
+    return;
+  }
+
+  // Check it really is one of our backups before touching anything
+  const looksRight = backup && backup.app === "whereabouts" &&
+    Array.isArray(backup.trips) && typeof backup.people === "object" &&
+    backup.people !== null && Array.isArray(backup.plans || []);
+  if (!looksRight) {
+    showBackupStatus("That file isn't a Whereabouts backup, so nothing was changed.");
+    return;
+  }
+
+  const when = backup.exportedAt ? dateWithYear(backup.exportedAt.slice(0, 10)) : "an unknown date";
+  const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`; // "1 trip", "3 trips"
+  const friendCount = Object.keys(backup.people).filter((n) => n !== ME).length;
+  const ok = confirm(
+    `Restore the backup from ${when}?\n\n` +
+    `It has ${count(backup.trips.length, "trip")} and ${count(friendCount, "friend")}. ` +
+    `This REPLACES everything currently in the app.`
+  );
+  if (!ok) return;
+
+  trips = backup.trips.map((t) => ({ ...t, who: t.who || ME }));
+  people = backup.people;
+  plans = backup.plans || [];
+  saveTrips(trips);
+  savePeople(people);
+  savePlans(plans);
+  render();
+  showBackupStatus(`Restored the backup from ${when}.`);
+});
+
+showLastBackup();
+
+// ---- 9. Draw everything once when the page first opens ----
 render();
