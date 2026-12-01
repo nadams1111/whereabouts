@@ -136,13 +136,16 @@ button {
 }
 
 /* People section */
-.hint { font-size: 0.85rem; margin: 6px 0 0; }
-.card h3 {
-  font-size: 1rem;
-  margin: 24px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+.hint { font-size: 0.85rem; margin: -6px 0 8px; }
+
+/* Settings: a small, quiet link at the bottom that opens when clicked */
+.settings { margin: 8px 0 40px; padding: 0 4px; }
+.settings summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
+.settings[open] .hint { margin-top: 6px; }
 #people-list { list-style: none; padding: 0; margin: 0 0 8px; }
 .person {
   display: flex;

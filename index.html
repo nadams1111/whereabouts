@@ -6,9 +6,9 @@
   <!-- This line makes the page fit phone screens properly -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Whereabouts</title>
-  <!-- Load our styling file. The ?v=5 is a version number: bump it on every
+  <!-- Load our styling file. The ?v=6 is a version number: bump it on every
        update so phones download the new file instead of an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <!-- The "body" is everything you actually see on the page -->
@@ -59,18 +59,12 @@
       <p id="empty-message" class="muted">No trips yet. Add one above!</p>
     </section>
 
-    <!-- SECTION 3: people and where they usually live -->
+    <!-- SECTION 3: friends and where they usually live -->
     <section class="card">
-      <h2>People</h2>
-
-      <!-- Your own home, kept separate from the friends list -->
-      <label for="my-home">Your home city</label>
-      <input id="my-home" type="text" placeholder="e.g. Boston">
-      <p class="muted hint">Lets the app spot friends visiting your city.</p>
+      <h2>Friends</h2>
+      <p class="muted hint">Where each friend lives. If you visit their city, it counts as a match.</p>
 
       <!-- One row per friend. app.js fills it in. -->
-      <h3>Friends</h3>
-      <p class="muted hint">Where each friend lives. If you visit their city, it counts as a match.</p>
       <ul id="people-list"></ul>
       <p id="no-friends" class="muted">No friends added yet.</p>
 
@@ -81,9 +75,18 @@
         <button type="submit">Add friend</button>
       </form>
     </section>
+
+    <!-- SECTION 4: settings, folded away until clicked.
+         <details> is a built-in collapsible box; <summary> is the part you click. -->
+    <details class="settings">
+      <summary>Settings</summary>
+      <label for="my-home">Your home city</label>
+      <input id="my-home" type="text" placeholder="e.g. Boston">
+      <p class="muted hint">Lets the app spot friends visiting your city.</p>
+    </details>
   </main>
 
   <!-- Load our behaviour file last, once the page above exists -->
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
