@@ -70,6 +70,29 @@ function savePeople(people) {
 
 let trips = loadTrips();
 let people = loadPeople();
+
+// Plans to see friends. A plan in the future is "Plans"; once its date has
+// passed, it counts as a time you saw them. Looks like:
+// [{ id: 1712, who: "Sam", date: "2026-12-19", tripId: 1700 }]
+const PLANS_KEY = "whereabouts-plans";
+
+function loadPlans() {
+  try {
+    return JSON.parse(localStorage.getItem(PLANS_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function savePlans(plans) {
+  try {
+    localStorage.setItem(PLANS_KEY, JSON.stringify(plans));
+  } catch {
+    // storage unavailable - see saveTrips
+  }
+}
+
+let plans = loadPlans();
 let currentFilter = EVERYONE; // which person's trips the list is showing
 
 // ---- 3. Helpers ----
@@ -184,6 +207,24 @@ function whoIsAround(trip) {
 function shortDate(dateString) {
   const [y, m, d] = dateString.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+// "Dec 19" this year, "Dec 19, 2025" for other years
+function dateWithYear(dateString) {
+  const [y, m, d] = dateString.split("-").map(Number);
+  const options = { month: "short", day: "numeric" };
+  if (y !== new Date().getFullYear()) options.year = "numeric";
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, options);
+}
+
+// A friend's next plan (today or later) and the last time you saw them (before today)
+function planSummary(person) {
+  const today = todayString();
+  const dates = plans.filter((p) => p.who === person).map((p) => p.date).sort();
+  return {
+    next: dates.find((d) => d >= today),
+    last: dates.filter((d) => d < today).pop(),
+  };
 }
 
 // Describe someone's ranges in words: "whole trip" or "Dec 16 – Dec 18, Dec 28 – Jan 5"
@@ -315,7 +356,7 @@ function renderTrips() {
         const when = document.createElement("span");
         when.className = "around-dates";
         when.textContent = describeRanges(ranges, trip);
-        row.append(name, when);
+        row.append(name, when, renderPlans(person, trip, ranges));
         list.appendChild(row);
       }
       box.appendChild(list);
@@ -339,6 +380,65 @@ function renderTrips() {
   emptyMessage.hidden = visible.length > 0;
 }
 
+// The plans line under a friend in "Who's around":
+// "Plans Sat, Dec 19 ×", "✓ Saw Thu, Dec 17 ×", then a "+ Plan" button
+function renderPlans(person, trip, ranges) {
+  const box = document.createElement("div");
+  box.className = "plans";
+  const today = todayString();
+
+  const theirPlans = plans
+    .filter((p) => p.who === person && p.tripId === trip.id)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  for (const plan of theirPlans) {
+    const chip = document.createElement("span");
+    const seen = plan.date < today;
+    chip.className = "plan" + (seen ? " seen" : "");
+    chip.textContent = (seen ? "✓ Saw " : "Plans ") + prettyDate(plan.date);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "plan-remove";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Remove plan with ${person}`);
+    remove.addEventListener("click", () => {
+      plans = plans.filter((p) => p.id !== plan.id);
+      savePlans(plans);
+      render();
+    });
+    chip.appendChild(remove);
+    box.appendChild(chip);
+  }
+
+  // "+ Plan" turns into a date picker limited to when this friend is around
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "plan-add";
+  add.textContent = "+ Plan";
+  add.addEventListener("click", () => {
+    const picker = document.createElement("input");
+    picker.type = "date";
+    picker.className = "plan-date";
+    picker.min = ranges[0][0];                 // first day they're around
+    picker.max = ranges[ranges.length - 1][1]; // last day they're around
+    picker.setAttribute("aria-label", `Date to see ${person}`);
+    picker.addEventListener("change", () => {
+      if (!picker.value) return;
+      plans.push({ id: Date.now(), who: person, date: picker.value, tripId: trip.id });
+      savePlans(plans);
+      render();
+    });
+    add.replaceWith(picker);
+    picker.focus();
+    if (picker.showPicker) {
+      try { picker.showPicker(); } catch { /* some browsers only allow this on a direct tap */ }
+    }
+  });
+  box.appendChild(add);
+  return box;
+}
+
 // ---- 6b. Draw the People section: your home, then each friend and where they live ----
 function renderPeople() {
   myHomeInput.value = people[ME] || "";
@@ -350,9 +450,20 @@ function renderPeople() {
     const row = document.createElement("li");
     row.className = "person";
 
-    const label = document.createElement("span");
+    // Name, with "Next: Dec 19 · Last seen: Oct 3" underneath if there are any plans
+    const label = document.createElement("div");
     label.className = "person-name";
     label.textContent = name;
+    const { next, last } = planSummary(name);
+    const facts = [];
+    if (next) facts.push("Next: " + dateWithYear(next));
+    if (last) facts.push("Last seen: " + dateWithYear(last));
+    for (const fact of facts) {   // one small line each
+      const meta = document.createElement("div");
+      meta.className = "person-meta";
+      meta.textContent = fact;
+      label.appendChild(meta);
+    }
 
     // A box to type where they live. Saved as soon as you leave the box.
     const home = document.createElement("input");
@@ -371,11 +482,13 @@ function renderPeople() {
     remove.className = "delete";
     remove.textContent = "Remove";
     remove.addEventListener("click", () => {
-      if (!confirm(`Remove ${name} and all of their trips?`)) return;
+      if (!confirm(`Remove ${name} and all of their trips and plans?`)) return;
       delete people[name];
       trips = trips.filter((t) => t.who !== name);
+      plans = plans.filter((p) => p.who !== name);
       savePeople(people);
       saveTrips(trips);
+      savePlans(plans);
       render();
     });
 

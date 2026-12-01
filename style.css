@@ -151,6 +151,49 @@ button {
   padding: 2px 0;
 }
 .around-name { font-weight: 600; }
+
+/* Plans under each friend in "Who's around" */
+.plans {
+  width: 100%;               /* always on its own line under the name */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+.plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 2px 4px 2px 10px;
+  border-radius: 999px;
+  background: var(--now);
+  color: white;
+}
+.plan.seen { background: var(--border); color: var(--text); }
+.plan-remove {
+  width: auto;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 0.95rem;
+  line-height: 1;
+  background: transparent;
+  color: inherit;
+}
+.plan-add {
+  width: auto;
+  margin: 0;
+  padding: 2px 4px;
+  font-size: 0.8rem;
+  background: transparent;
+  color: var(--accent);
+}
+.plan-date { width: auto; padding: 4px 8px; font-size: 0.9rem; }
+
+/* "Next: Dec 19 · Last seen: Oct 3" under a friend's name */
+.person-meta { font-size: 0.75rem; font-weight: 400; color: var(--muted); margin-top: 1px; white-space: nowrap; }
 .around-dates { color: var(--muted); margin-left: auto; text-align: right; }
 
 /* People section */
