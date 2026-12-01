@@ -39,6 +39,13 @@ function saveTrips(trips) {
   } catch {
     // storage unavailable (e.g. private browsing) - trips last until page closes
   }
+  notifyChange();
+}
+
+// Tell the sync code (sync.js) that something changed, so it can upload it.
+// If syncing isn't set up, nothing is listening and this does nothing.
+function notifyChange() {
+  if (typeof window.onWhereaboutsChange === "function") window.onWhereaboutsChange();
 }
 
 // People and their home cities, saved separately from trips.
@@ -59,6 +66,7 @@ function savePeople(people) {
   } catch {
     // storage unavailable - see saveTrips
   }
+  notifyChange();
 }
 
 let trips = loadTrips();
@@ -83,6 +91,7 @@ function savePlans(plans) {
   } catch {
     // storage unavailable - see saveTrips
   }
+  notifyChange();
 }
 
 // Remove repeat plans for the same friend, trip and day:

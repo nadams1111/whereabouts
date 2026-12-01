@@ -387,3 +387,11 @@ button.secondary {
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .card-head h2 { margin: 0 0 12px; }
 #new-trip-slot .plan-panel, #new-friend-slot .plan-panel { margin: 0 0 14px; }
+
+/* Sync status under the title: small and quiet; amber when something needs attention */
+.sync-status { margin: -12px 0 16px; font-size: 0.8rem; color: var(--muted); }
+.sync-status.ok::before { content: "✓ "; }
+.sync-status.warn { color: #b45309; }
+#signin-form input { margin-top: 8px; }
+#signin-form .error { margin: 8px 0 0; }
+#sync-settings .link-button { margin-top: 4px; }
