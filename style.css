@@ -93,7 +93,7 @@ button {
 
 .trip {
   display: flex;
-  align-items: center;
+  align-items: flex-start;   /* keep the Delete button at the top, next to the city */
   gap: 12px;
   padding: 12px 0;
   border-top: 1px solid var(--border);
@@ -127,13 +127,30 @@ button {
   color: var(--accent);
 }
 
-/* "Also there: Sam" line */
-.trip-overlap {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--now);
-  margin-top: 2px;
+/* "Who's around" box: one line per person, with the dates you overlap */
+.around {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--now);
 }
+.around-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--now);
+}
+.around ul { list-style: none; padding: 0; margin: 2px 0 0; }
+.around li {
+  display: flex;
+  flex-wrap: wrap;            /* on narrow phones, dates drop under the name */
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 0.9rem;
+  padding: 2px 0;
+}
+.around-name { font-weight: 600; }
+.around-dates { color: var(--muted); margin-left: auto; text-align: right; }
 
 /* People section */
 .hint { font-size: 0.85rem; margin: -6px 0 8px; }

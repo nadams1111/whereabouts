@@ -114,32 +114,86 @@ function datesOverlap(a, b) {
   return a.start <= b.end && b.start <= a.end;
 }
 
-// Is this person on a trip somewhere else for the WHOLE of the given trip?
-function isAwayDuring(person, trip) {
-  return trips.some((t) =>
-    t.who === person &&
-    !sameCity(t.city, trip.city) &&
-    t.start <= trip.start && t.end >= trip.end
-  );
+// Move a date forward or back: addDays("2026-12-31", 1) gives "2027-01-01"
+function addDays(dateString, days) {
+  const [y, m, d] = dateString.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-// Names of OTHER people in the same city at the same time as this trip
-function whoElseIsThere(trip) {
-  // 1. People with a trip to the same city on overlapping dates
-  const names = trips
-    .filter((other) => other.who !== trip.who)
-    .filter((other) => sameCity(other.city, trip.city) && datesOverlap(other, trip))
-    .map((other) => other.who);
-  const result = [...new Set(names)]; // remove duplicates
+// A "range" below is a pair of dates: [first day, last day]
 
-  // 2. People who LIVE in that city and aren't away for the whole time
-  for (const [person, home] of Object.entries(people)) {
-    if (person === trip.who || !home || !sameCity(home, trip.city)) continue;
-    if (result.includes(person)) continue;   // already listed from a trip
-    if (isAwayDuring(person, trip)) continue; // out of town the whole time
-    result.push(person + " (lives there)");
+// Take a range and cut a piece out of it. Can leave 0, 1 or 2 pieces.
+// e.g. Dec 16–Jan 5 minus Dec 19–27 leaves Dec 16–18 and Dec 28–Jan 5
+function cutOut([start, end], [cutStart, cutEnd]) {
+  const pieces = [];
+  if (cutStart > start) pieces.push([start, cutStart < end ? addDays(cutStart, -1) : end]);
+  if (cutEnd < end) pieces.push([cutEnd > start ? addDays(cutEnd, 1) : start, end]);
+  return pieces.filter(([a, b]) => a <= b);
+}
+
+// Sort ranges and join any that touch or overlap: Dec 1–3 + Dec 4–6 = Dec 1–6
+function mergeRanges(ranges) {
+  const sorted = [...ranges].sort((a, b) => a[0].localeCompare(b[0]));
+  const merged = [];
+  for (const [start, end] of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && start <= addDays(last[1], 1)) {
+      if (end > last[1]) last[1] = end;
+    } else {
+      merged.push([start, end]);
+    }
   }
-  return result;
+  return merged;
+}
+
+// Exactly WHEN is this person in the trip's city, during the trip?
+// Returns a list of date ranges (empty if they're never there).
+function daysTogether(person, trip) {
+  let ranges = [];
+  const theirTrips = trips.filter((t) => t.who === person && datesOverlap(t, trip));
+
+  // If they live there: the whole trip, minus any days they're travelling elsewhere
+  const home = people[person];
+  if (home && sameCity(home, trip.city)) {
+    ranges = [[trip.start, trip.end]];
+    for (const away of theirTrips.filter((t) => !sameCity(t.city, trip.city))) {
+      ranges = ranges.flatMap((r) => cutOut(r, [away.start, away.end]));
+    }
+  }
+
+  // Plus any days they're visiting the same city
+  for (const visit of theirTrips.filter((t) => sameCity(t.city, trip.city))) {
+    ranges.push([
+      visit.start > trip.start ? visit.start : trip.start, // the later start
+      visit.end < trip.end ? visit.end : trip.end,         // the earlier end
+    ]);
+  }
+  return mergeRanges(ranges);
+}
+
+// Everyone else who's around during this trip, and exactly when
+function whoIsAround(trip) {
+  const everyone = [ME, ...friendNames()].filter((p) => p !== trip.who);
+  return everyone
+    .map((person) => ({ person, ranges: daysTogether(person, trip) }))
+    .filter((entry) => entry.ranges.length > 0)
+    .sort((a, b) => a.ranges[0][0].localeCompare(b.ranges[0][0]) || a.person.localeCompare(b.person));
+}
+
+// "Dec 16", without the weekday, for compact date ranges
+function shortDate(dateString) {
+  const [y, m, d] = dateString.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+// Describe someone's ranges in words: "whole trip" or "Dec 16 – Dec 18, Dec 28 – Jan 5"
+function describeRanges(ranges, trip) {
+  if (ranges.length === 1 && ranges[0][0] === trip.start && ranges[0][1] === trip.end) {
+    return "whole trip";
+  }
+  return ranges
+    .map(([a, b]) => (a === b ? shortDate(a) : `${shortDate(a)} – ${shortDate(b)}`))
+    .join(", ");
 }
 
 // ---- 4. Fill in the "Who?" dropdown ----
@@ -242,13 +296,31 @@ function renderTrips() {
       info.appendChild(note);
     }
 
-    // The overlap feature: who else is in this city at the same time?
-    const others = whoElseIsThere(trip);
-    if (others.length > 0) {
-      const overlap = document.createElement("div");
-      overlap.className = "trip-overlap";
-      overlap.textContent = "Also there: " + others.join(", ");
-      info.appendChild(overlap);
+    // The overlap feature: who else is in this city, and exactly when?
+    const around = whoIsAround(trip);
+    if (around.length > 0) {
+      const box = document.createElement("div");
+      box.className = "around";
+
+      const title = document.createElement("div");
+      title.className = "around-title";
+      title.textContent = "Who's around";
+      box.appendChild(title);
+
+      const list = document.createElement("ul");
+      for (const { person, ranges } of around) {
+        const row = document.createElement("li");
+        const name = document.createElement("span");
+        name.className = "around-name";
+        name.textContent = person;
+        const when = document.createElement("span");
+        when.className = "around-dates";
+        when.textContent = describeRanges(ranges, trip);
+        row.append(name, when);
+        list.appendChild(row);
+      }
+      box.appendChild(list);
+      info.appendChild(box);
     }
 
     const deleteButton = document.createElement("button");
