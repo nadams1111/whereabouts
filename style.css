@@ -176,75 +176,47 @@ button {
 .around-row.open .around-name { text-decoration: underline; }
 .around-name { font-weight: 600; }
 
-/* Closed: the quiet plans line under a name */
+/* The quiet plans line under a name. Each plan is a button (click to edit),
+   styled to look like plain pink text. */
 .plan-line { font-size: 0.8rem; font-weight: 600; color: var(--now); }
-.plan-line .seen { color: var(--muted); }
+.plan-pick {
+  width: auto;
+  margin: 0;
+  padding: 1px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--now);
+  font-size: inherit;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plan-pick.seen { color: var(--muted); }
+.plan-pick:hover, .plan-pick.editing { text-decoration: underline; }
 
-/* Open: the panel for adding and removing plans */
+/* The add/edit panel */
 .plan-panel {
   margin: 4px 0 6px;
   padding: 8px 10px;
   border-radius: 10px;
   background: var(--bg);
 }
-.plan-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--now);
-}
-.plan-item.seen { color: var(--muted); }
-
-/* A plan's text is a button (click to edit it), styled like plain text */
-.plan-pick {
-  width: auto;
-  margin: 0;
-  padding: 2px 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.plan-pick:hover { text-decoration: underline; }
-.plan-item.editing .plan-pick::after { content: "  ← editing"; font-weight: 400; color: var(--muted); }
-
-/* "+ New plan": a small link-style button */
-.plan-new {
-  width: auto;
-  margin: 2px 0 0;
-  padding: 2px 0;
-  border: none;
-  background: transparent;
-  color: var(--accent);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.plan-remove {
-  width: auto;
-  margin: 0;
-  padding: 2px 8px;
-  font-size: 1.1rem;
-  line-height: 1;
-  background: transparent;
-  color: var(--muted);
-}
-.plan-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.plan-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .plan-form input, .plan-form select {
   width: auto;
-  flex: 1 1 auto;
   padding: 6px 8px;
   font-size: 0.9rem;
   background: var(--card);
 }
-.plan-form button { width: auto; margin: 0; padding: 6px 14px; font-size: 0.85rem; }
-.plan-form button.secondary { border: none; padding: 6px 8px; color: var(--muted); }  /* Cancel: light text button */
 .plan-form input { flex: 1 1 140px; min-width: 0; }
 .plan-form select { flex: 0 1 auto; }
+/* Second row: Save, Delete, Cancel side by side */
+.plan-buttons { flex-basis: 100%; display: flex; align-items: center; gap: 6px; }
+.plan-form button { width: auto; margin: 0; padding: 6px 14px; font-size: 0.85rem; }
+/* Delete and Cancel: light text buttons */
+.plan-form button.secondary { border: none; padding: 6px 6px; color: var(--muted); }
+.plan-form button.danger { color: #c0392b; }
 
 /* "Next: Dec 19 · Last seen: Oct 3" under a friend's name */
 .person-meta { font-size: 0.75rem; font-weight: 400; color: var(--muted); margin-top: 1px; white-space: nowrap; }

@@ -378,8 +378,9 @@ function renderTrips() {
         // The whole name line is a button: click it to open or close the plan panel
         const header = document.createElement("button");
         header.type = "button";
-        header.className = "around-row" + (isOpen ? " open" : "");
-        header.setAttribute("aria-expanded", isOpen);
+        const isAdding = isOpen && editingPlanId === null;
+        header.className = "around-row" + (isAdding ? " open" : "");
+        header.setAttribute("aria-expanded", isAdding);
         const name = document.createElement("span");
         name.className = "around-name";
         name.textContent = person;
@@ -387,22 +388,22 @@ function renderTrips() {
         when.className = "around-dates";
         when.textContent = describeRanges(ranges, trip);
         header.append(name, when);
+        // Clicking a NAME opens the panel to add a new plan (or closes it again)
         header.addEventListener("click", () => {
-          openPlanRow = isOpen ? null : key; // only one panel open at a time
-          // If they already have plans, start by editing the next upcoming one
-          // (or their most recent one); otherwise start a new plan
-          const upcoming = theirPlans.find((p) => !planIsPast(p));
-          const chosen = upcoming || theirPlans[theirPlans.length - 1];
-          editingPlanId = chosen ? chosen.id : null;
+          const alreadyAdding = isOpen && editingPlanId === null;
+          openPlanRow = alreadyAdding ? null : key; // only one panel open at a time
+          editingPlanId = null;
           render();
         });
         row.appendChild(header);
 
-        // Closed: a quiet line of plans. Open: the panel to add/remove plans.
+        // Their plans, as a quiet line. Clicking a plan opens it for editing.
+        if (theirPlans.length > 0) {
+          row.appendChild(renderPlanLine(theirPlans, key, isOpen));
+        }
+        // The add/edit panel, when open
         if (isOpen) {
           row.appendChild(renderPlanPanel(person, trip, ranges, theirPlans));
-        } else if (theirPlans.length > 0) {
-          row.appendChild(renderPlanLine(theirPlans));
         }
         list.appendChild(row);
       }
@@ -432,9 +433,9 @@ let openPlanRow = null;
 // Which plan the open panel is editing (null = adding a new plan)
 let editingPlanId = null;
 
-// "Sat, Jan 2 · PM", or just "Sat, Jan 2" if no time of day was picked
+// "Sat, Jan 2 PM", or just "Sat, Jan 2" if no time of day was picked
 function planLabel(plan) {
-  return prettyDate(plan.date) + (plan.part ? " · " + plan.part.toUpperCase() : "");
+  return prettyDate(plan.date) + (plan.part ? " " + plan.part.toUpperCase() : "");
 }
 
 // A plan is "seen" once its day has passed
@@ -442,15 +443,24 @@ function planIsPast(plan) {
   return plan.date < todayString();
 }
 
-// Closed view: one quiet line, e.g. "Plans Sat, Jan 2 · PM" (or "✓ Saw ..." once past)
-function renderPlanLine(theirPlans) {
+// One quiet line of plans, e.g. "Plans Sat, Jan 2 PM" (or "✓ Saw ..." once past).
+// Each plan is a button: click it to edit that plan (click again to close).
+function renderPlanLine(theirPlans, key, isOpen) {
   const line = document.createElement("div");
   line.className = "plan-line";
   theirPlans.forEach((plan, i) => {
     if (i > 0) line.append("  ·  ");
-    const item = document.createElement("span");
-    item.className = planIsPast(plan) ? "seen" : "";
+    const isEditing = isOpen && editingPlanId === plan.id;
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "plan-pick" + (planIsPast(plan) ? " seen" : "") + (isEditing ? " editing" : "");
     item.textContent = (planIsPast(plan) ? "✓ Saw " : "Plans ") + planLabel(plan);
+    item.setAttribute("aria-label", `Change plan: ${planLabel(plan)}`);
+    item.addEventListener("click", () => {
+      openPlanRow = isEditing ? null : key;
+      editingPlanId = isEditing ? null : plan.id;
+      render();
+    });
     line.appendChild(item);
   });
   return line;
@@ -467,60 +477,13 @@ function firstUsefulDay(ranges) {
   return ranges[0][0];
 }
 
-// Open view: their plans (click one to edit, × to remove), then a form to
-// save the plan being edited or add a new one, with a Cancel button
+// The panel. Editing a plan: date, AM/PM, Save, Delete, Cancel.
+// Adding a plan: date, AM/PM, Add plan, Cancel.
 function renderPlanPanel(person, trip, ranges, theirPlans) {
-  const panel = document.createElement("div");
-  panel.className = "plan-panel";
   const editing = theirPlans.find((p) => p.id === editingPlanId) || null;
 
-  for (const plan of theirPlans) {
-    const item = document.createElement("div");
-    item.className = "plan-item" + (planIsPast(plan) ? " seen" : "") +
-      (plan === editing ? " editing" : "");
-
-    // Clicking a plan's text switches the form to editing that plan
-    const label = document.createElement("button");
-    label.type = "button";
-    label.className = "plan-pick";
-    label.textContent = (planIsPast(plan) ? "✓ Saw " : "Plans ") + planLabel(plan);
-    label.setAttribute("aria-label", `Edit plan with ${person} on ${planLabel(plan)}`);
-    label.addEventListener("click", () => {
-      editingPlanId = plan.id;
-      render();
-    });
-
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "plan-remove";
-    remove.textContent = "×";
-    remove.setAttribute("aria-label", `Remove plan with ${person} on ${planLabel(plan)}`);
-    remove.addEventListener("click", () => {
-      plans = plans.filter((p) => p.id !== plan.id);
-      if (editingPlanId === plan.id) editingPlanId = null;
-      savePlans(plans);
-      render();
-    });
-    item.append(label, remove);
-    panel.appendChild(item);
-  }
-
-  // When editing, offer a way to switch to adding a separate plan instead
-  if (editing) {
-    const addNew = document.createElement("button");
-    addNew.type = "button";
-    addNew.className = "plan-new";
-    addNew.textContent = "+ New plan";
-    addNew.addEventListener("click", () => {
-      editingPlanId = null;
-      render();
-    });
-    panel.appendChild(addNew);
-  }
-
-  // The form: a date (only days they're around) + morning/afternoon
   const form = document.createElement("form");
-  form.className = "plan-form";
+  form.className = "plan-panel plan-form";
 
   const date = document.createElement("input");
   date.type = "date";
@@ -542,18 +505,40 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
   save.type = "submit";
   save.textContent = editing ? "Save" : "Add plan";
 
+  const close = () => {
+    openPlanRow = null;
+    editingPlanId = null;
+    render();
+  };
+
   // Cancel: close the panel and change nothing
   const cancel = document.createElement("button");
   cancel.type = "button";
   cancel.className = "secondary";
   cancel.textContent = "Cancel";
-  cancel.addEventListener("click", () => {
-    openPlanRow = null;
-    editingPlanId = null;
-    render();
-  });
+  cancel.addEventListener("click", close);
 
-  form.append(date, part, save, cancel);
+  // Two rows: [date] [AM/PM] on top, then the buttons together underneath
+  const buttons = document.createElement("div");
+  buttons.className = "plan-buttons";
+  form.append(date, part, buttons);
+  buttons.appendChild(save);
+
+  // Delete: only when editing an existing plan
+  if (editing) {
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "secondary danger";
+    remove.textContent = "Delete";
+    remove.addEventListener("click", () => {
+      plans = plans.filter((p) => p.id !== editing.id);
+      savePlans(plans);
+      close();
+    });
+    buttons.appendChild(remove);
+  }
+  buttons.appendChild(cancel);
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     // Take out the plan being edited (if any), and any plan this one replaces:
@@ -565,12 +550,9 @@ function renderPlanPanel(person, trip, ranges, theirPlans) {
     plans = plans.filter((p) => !isReplaced(p));
     plans.push({ id: Date.now(), who: person, date: date.value, part: part.value, tripId: trip.id });
     savePlans(plans);
-    openPlanRow = null; // close the panel; the plan shows in the quiet line
-    editingPlanId = null;
-    render();
+    close(); // the plan shows in the quiet line
   });
-  panel.appendChild(form);
-  return panel;
+  return form;
 }
 
 // ---- 6b. Draw the People section: your home, then each friend and where they live ----
