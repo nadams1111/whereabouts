@@ -269,12 +269,17 @@ function renderTrips() {
     const info = document.createElement("div");
     info.className = "trip-info";
 
-    // Line 1 (big): the dates, plus a "Now" badge if it's happening today
+    // Line 1: whose trip it is
+    const who = document.createElement("div");
+    who.className = "trip-who";
+    who.textContent = trip.who;
+
+    // Line 2 (big): the dates, plus a "Now" badge if it's happening today
     const dates = document.createElement("div");
     dates.className = "trip-dates";
     const range = document.createElement("span");
     range.className = "nowrap"; // never split the dates across two lines
-    range.textContent = `${prettyDate(trip.start)} → ${prettyDate(trip.end)}`;
+    range.textContent = `${prettyDate(trip.start)} – ${prettyDate(trip.end)}`;
     dates.appendChild(range);
     if (isNow) {
       const badge = document.createElement("span");
@@ -283,26 +288,12 @@ function renderTrips() {
       dates.appendChild(badge);
     }
 
-    // Line 2 (small): where, with the friend's name in front ("Sam · Chicago")
+    // Line 3 (small): where, and the note if there is one ("Chicago • Conference")
     const place = document.createElement("div");
     place.className = "trip-place";
-    if (trip.who !== ME) {
-      const who = document.createElement("span");
-      who.className = "trip-who";
-      who.textContent = trip.who;
-      place.append(who, " · ");
-    }
-    place.append(trip.city);
+    place.textContent = trip.note ? `${trip.city} • ${trip.note}` : trip.city;
 
-    info.append(dates, place);
-
-    // Line 3 (small): the note, if there is one
-    if (trip.note) {
-      const note = document.createElement("div");
-      note.className = "trip-note";
-      note.textContent = trip.note;
-      info.appendChild(note);
-    }
+    info.append(who, dates, place);
 
     // The overlap feature, on YOUR trips only: who else is there, and exactly when?
     const around = trip.who === ME ? whoIsAround(trip) : [];
