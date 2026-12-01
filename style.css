@@ -141,56 +141,79 @@ button {
   letter-spacing: 0.04em;
   color: var(--now);
 }
+/* "tap a name to plan" next to the heading: small, grey, normal case */
+.around-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.around-hint {
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
 .around ul { list-style: none; padding: 0; margin: 2px 0 0; }
-.around li {
+.around li { padding: 3px 0; }
+
+/* Each friend's line is a button, but styled to look like plain text */
+.around-row {
   display: flex;
   flex-wrap: wrap;            /* on narrow phones, dates drop under the name */
   justify-content: space-between;
   gap: 0 12px;
-  font-size: 0.9rem;
+  width: 100%;
+  margin: 0;
   padding: 2px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
 }
+.around-row:hover .around-name,
+.around-row.open .around-name { text-decoration: underline; }
 .around-name { font-weight: 600; }
 
-/* Plans under each friend in "Who's around" */
-.plans {
-  width: 100%;               /* always on its own line under the name */
+/* Closed: the quiet plans line under a name */
+.plan-line { font-size: 0.8rem; font-weight: 600; color: var(--now); }
+.plan-line .seen { color: var(--muted); }
+
+/* Open: the panel for adding and removing plans */
+.plan-panel {
+  margin: 4px 0 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.plan-item {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 6px;
-  margin: 2px 0 6px;
-}
-.plan {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  padding: 2px 4px 2px 10px;
-  border-radius: 999px;
-  background: var(--now);
-  color: white;
+  color: var(--now);
 }
-.plan.seen { background: var(--border); color: var(--text); }
+.plan-item.seen { color: var(--muted); }
 .plan-remove {
   width: auto;
   margin: 0;
-  padding: 0 6px;
-  font-size: 0.95rem;
+  padding: 2px 8px;
+  font-size: 1.1rem;
   line-height: 1;
   background: transparent;
-  color: inherit;
+  color: var(--muted);
 }
-.plan-add {
+.plan-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.plan-form input, .plan-form select {
   width: auto;
-  margin: 0;
-  padding: 2px 4px;
-  font-size: 0.8rem;
-  background: transparent;
-  color: var(--accent);
+  flex: 1 1 auto;
+  padding: 6px 8px;
+  font-size: 0.9rem;
+  background: var(--card);
 }
-.plan-date { width: auto; padding: 4px 8px; font-size: 0.9rem; }
+.plan-form button { width: auto; margin: 0; padding: 6px 14px; font-size: 0.85rem; }
 
 /* "Next: Dec 19 · Last seen: Oct 3" under a friend's name */
 .person-meta { font-size: 0.75rem; font-weight: 400; color: var(--muted); margin-top: 1px; white-space: nowrap; }

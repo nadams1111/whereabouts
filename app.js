@@ -344,19 +344,46 @@ function renderTrips() {
 
       const title = document.createElement("div");
       title.className = "around-title";
-      title.textContent = "Who's around";
+      const hint = document.createElement("span");
+      hint.className = "around-hint";
+      hint.textContent = "tap a name to plan";
+      title.append("Who's around", hint);
       box.appendChild(title);
 
       const list = document.createElement("ul");
       for (const { person, ranges } of around) {
+        const key = `${trip.id}|${person}`;
+        const isOpen = openPlanRow === key;
+        const theirPlans = plans
+          .filter((p) => p.who === person && p.tripId === trip.id)
+          .sort((a, b) => a.date.localeCompare(b.date) || (a.part || "").localeCompare(b.part || ""));
+
         const row = document.createElement("li");
+
+        // The whole name line is a button: click it to open or close the plan panel
+        const header = document.createElement("button");
+        header.type = "button";
+        header.className = "around-row" + (isOpen ? " open" : "");
+        header.setAttribute("aria-expanded", isOpen);
         const name = document.createElement("span");
         name.className = "around-name";
         name.textContent = person;
         const when = document.createElement("span");
         when.className = "around-dates";
         when.textContent = describeRanges(ranges, trip);
-        row.append(name, when, renderPlans(person, trip, ranges));
+        header.append(name, when);
+        header.addEventListener("click", () => {
+          openPlanRow = isOpen ? null : key; // only one panel open at a time
+          render();
+        });
+        row.appendChild(header);
+
+        // Closed: a quiet line of plans. Open: the panel to add/remove plans.
+        if (isOpen) {
+          row.appendChild(renderPlanPanel(person, trip, ranges, theirPlans));
+        } else if (theirPlans.length > 0) {
+          row.appendChild(renderPlanLine(theirPlans));
+        }
         list.appendChild(row);
       }
       box.appendChild(list);
@@ -380,63 +407,88 @@ function renderTrips() {
   emptyMessage.hidden = visible.length > 0;
 }
 
-// The plans line under a friend in "Who's around":
-// "Plans Sat, Dec 19 ×", "✓ Saw Thu, Dec 17 ×", then a "+ Plan" button
-function renderPlans(person, trip, ranges) {
-  const box = document.createElement("div");
-  box.className = "plans";
-  const today = todayString();
+// Which friend's plan panel is open, e.g. "1700|Sam" (null = none open)
+let openPlanRow = null;
 
-  const theirPlans = plans
-    .filter((p) => p.who === person && p.tripId === trip.id)
-    .sort((a, b) => a.date.localeCompare(b.date));
+// "Sat, Jan 2 · PM", or just "Sat, Jan 2" if no time of day was picked
+function planLabel(plan) {
+  return prettyDate(plan.date) + (plan.part ? " · " + plan.part.toUpperCase() : "");
+}
+
+// A plan is "seen" once its day has passed
+function planIsPast(plan) {
+  return plan.date < todayString();
+}
+
+// Closed view: one quiet line, e.g. "Plans Sat, Jan 2 · PM" (or "✓ Saw ..." once past)
+function renderPlanLine(theirPlans) {
+  const line = document.createElement("div");
+  line.className = "plan-line";
+  theirPlans.forEach((plan, i) => {
+    if (i > 0) line.append("  ·  ");
+    const item = document.createElement("span");
+    item.className = planIsPast(plan) ? "seen" : "";
+    item.textContent = (planIsPast(plan) ? "✓ Saw " : "Plans ") + planLabel(plan);
+    line.appendChild(item);
+  });
+  return line;
+}
+
+// Open view: existing plans with a remove button, then a small form to add one
+function renderPlanPanel(person, trip, ranges, theirPlans) {
+  const panel = document.createElement("div");
+  panel.className = "plan-panel";
 
   for (const plan of theirPlans) {
-    const chip = document.createElement("span");
-    const seen = plan.date < today;
-    chip.className = "plan" + (seen ? " seen" : "");
-    chip.textContent = (seen ? "✓ Saw " : "Plans ") + prettyDate(plan.date);
-
+    const item = document.createElement("div");
+    item.className = "plan-item" + (planIsPast(plan) ? " seen" : "");
+    const label = document.createElement("span");
+    label.textContent = (planIsPast(plan) ? "✓ Saw " : "Plans ") + planLabel(plan);
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "plan-remove";
     remove.textContent = "×";
-    remove.setAttribute("aria-label", `Remove plan with ${person}`);
+    remove.setAttribute("aria-label", `Remove plan with ${person} on ${planLabel(plan)}`);
     remove.addEventListener("click", () => {
       plans = plans.filter((p) => p.id !== plan.id);
       savePlans(plans);
       render();
     });
-    chip.appendChild(remove);
-    box.appendChild(chip);
+    item.append(label, remove);
+    panel.appendChild(item);
   }
 
-  // "+ Plan" turns into a date picker limited to when this friend is around
+  // Add a plan: a date (only days they're around) + morning/afternoon
+  const form = document.createElement("form");
+  form.className = "plan-form";
+
+  const date = document.createElement("input");
+  date.type = "date";
+  date.required = true;
+  date.min = ranges[0][0];                 // first day they're around
+  date.max = ranges[ranges.length - 1][1]; // last day they're around
+  date.setAttribute("aria-label", `Date to see ${person}`);
+
+  const part = document.createElement("select");
+  part.setAttribute("aria-label", "Morning or afternoon");
+  for (const [value, text] of [["", "Any time"], ["am", "AM"], ["pm", "PM"]]) {
+    part.add(new Option(text, value));
+  }
+
   const add = document.createElement("button");
-  add.type = "button";
-  add.className = "plan-add";
-  add.textContent = "+ Plan";
-  add.addEventListener("click", () => {
-    const picker = document.createElement("input");
-    picker.type = "date";
-    picker.className = "plan-date";
-    picker.min = ranges[0][0];                 // first day they're around
-    picker.max = ranges[ranges.length - 1][1]; // last day they're around
-    picker.setAttribute("aria-label", `Date to see ${person}`);
-    picker.addEventListener("change", () => {
-      if (!picker.value) return;
-      plans.push({ id: Date.now(), who: person, date: picker.value, tripId: trip.id });
-      savePlans(plans);
-      render();
-    });
-    add.replaceWith(picker);
-    picker.focus();
-    if (picker.showPicker) {
-      try { picker.showPicker(); } catch { /* some browsers only allow this on a direct tap */ }
-    }
+  add.type = "submit";
+  add.textContent = "Add plan";
+
+  form.append(date, part, add);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    plans.push({ id: Date.now(), who: person, date: date.value, part: part.value, tripId: trip.id });
+    savePlans(plans);
+    openPlanRow = null; // close the panel; the new plan shows in the quiet line
+    render();
   });
-  box.appendChild(add);
-  return box;
+  panel.appendChild(form);
+  return panel;
 }
 
 // ---- 6b. Draw the People section: your home, then each friend and where they live ----
