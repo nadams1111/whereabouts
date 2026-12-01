@@ -9,6 +9,6 @@
 //
 // Leave both empty to use the app without syncing (data stays on this device).
 window.WHEREABOUTS_CONFIG = {
-  supabaseUrl: "",
-  supabaseKey: "",
+  supabaseUrl: "https://hddqljtabklppoekentj.supabase.co",
+  supabaseKey: "sb_publishable_hN-5OcVNjXlPgHuzQA6pwQ_T-Whie6S",
 };
