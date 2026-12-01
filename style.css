@@ -142,11 +142,7 @@ button {
 .trip-dates { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
 
 /* "Who's around": a small table with three columns, NAME | WHEN | PLANS */
-.around {
-  margin-top: 10px;
-  padding-left: 10px;
-  border-left: 3px solid var(--now);
-}
+.around { margin-top: 10px; }
 /* Sits under the trip details and Delete button, across the card's full width */
 .trip { flex-wrap: wrap; }
 .trip > .around { flex-basis: 100%; margin-top: 2px; }
@@ -165,7 +161,7 @@ button {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--now);
+  color: var(--muted);   /* grey, matching the Friends headings */
 }
 .around ul { list-style: none; padding: 0; margin: 4px 0 0; }
 .around li { padding: 5px 0; font-size: 0.9rem; border-top: 1px solid var(--border); }

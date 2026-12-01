@@ -218,26 +218,17 @@ function dateWithYear(dateString) {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, options);
 }
 
-// A friend's next plan (today or later) and the last time you saw them (before today)
-function planSummary(person) {
-  const today = todayString();
-  const dates = plans.filter((p) => p.who === person).map((p) => p.date).sort();
-  return {
-    next: dates.find((d) => d >= today),
-    last: dates.filter((d) => d < today).pop(),
-  };
-}
-
 // "2026-12-20" -> "12/20"
 function numDate(dateString) {
   const [, m, d] = dateString.split("-").map(Number);
   return `${m}/${d}`;
 }
 
-// "10/3" this year, "10/3/25" for other years
+// "10/3", or "8/12/25" when the date is more than ~6 months from today
+// (so a plan on 1/2 next month doesn't need "/27", but last summer does)
 function shortDateWithYear(dateString) {
-  const year = Number(dateString.slice(0, 4));
-  return year === new Date().getFullYear() ? numDate(dateString) : `${numDate(dateString)}/${String(year).slice(2)}`;
+  const daysAway = Math.abs(new Date(dateString) - new Date(todayString())) / 86400000;
+  return daysAway <= 183 ? numDate(dateString) : `${numDate(dateString)}/${dateString.slice(2, 4)}`;
 }
 
 // One range, as short as possible: "12/20", "12/16–20" (same month), "12/25–1/5"
@@ -584,11 +575,11 @@ function renderPeople() {
   const friends = friendNames();
   noFriendsMessage.hidden = friends.length > 0;
 
-  // Column headings: NAME | LIVES IN | LAST SEEN
+  // Column headings: NAME | LIVES IN | LAST PLANS
   if (friends.length > 0) {
     const head = document.createElement("li");
     head.className = "friend-grid friend-head";
-    for (const text of ["Name", "Lives in", "Last seen"]) {
+    for (const text of ["Name", "Lives in", "Last plans"]) {
       const cell = document.createElement("span");
       cell.textContent = text;
       head.appendChild(cell);
@@ -601,7 +592,7 @@ function renderPeople() {
     const item = document.createElement("li");
     item.className = "friend" + (isOpen ? " open" : "");
 
-    // The row: "Kate | Chicago | 10/3", in columns. Click to open the card.
+    // The row: "Kate | Chicago | 1/2", in columns. Click to open the card.
     const row = document.createElement("button");
     row.type = "button";
     row.className = "friend-row friend-grid";
@@ -614,8 +605,9 @@ function renderPeople() {
     homeEl.textContent = people[name] || "";
     const seenEl = document.createElement("span");
     seenEl.className = "friend-seen";
-    const { last } = planSummary(name);
-    seenEl.textContent = last ? shortDateWithYear(last) : "";
+    // Last plans: the latest plan date with them, past or upcoming
+    const latest = plans.filter((p) => p.who === name).map((p) => p.date).sort().pop();
+    seenEl.textContent = latest ? shortDateWithYear(latest) : "";
     row.append(nameEl, homeEl, seenEl);
     row.addEventListener("click", () => {
       openFriend = isOpen ? null : name;
