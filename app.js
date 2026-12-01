@@ -13,6 +13,9 @@ const errorText = document.getElementById("error");
 const filtersBox = document.getElementById("filters");
 const tripList = document.getElementById("trip-list");
 const emptyMessage = document.getElementById("empty-message");
+const pastSection = document.getElementById("past-trips");
+const pastSummary = document.getElementById("past-summary");
+const pastList = document.getElementById("past-list");
 const peopleList = document.getElementById("people-list");
 const noFriendsMessage = document.getElementById("no-friends");
 const myHomeInput = document.getElementById("my-home");
@@ -218,12 +221,6 @@ function whoIsAround(trip) {
     .sort((a, b) => a.ranges[0][0].localeCompare(b.ranges[0][0]) || a.person.localeCompare(b.person));
 }
 
-// "Dec 16", without the weekday, for compact date ranges
-function shortDate(dateString) {
-  const [y, m, d] = dateString.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
 // "Dec 19" this year, "Dec 19, 2025" for other years
 function dateWithYear(dateString) {
   const [y, m, d] = dateString.split("-").map(Number);
@@ -242,14 +239,18 @@ function planSummary(person) {
   };
 }
 
-// Describe someone's ranges in words: "whole trip" or "Dec 16 – Dec 18, Dec 28 – Jan 5"
-function describeRanges(ranges, trip) {
+// "2026-12-20" -> "12/20"
+function numDate(dateString) {
+  const [, m, d] = dateString.split("-").map(Number);
+  return `${m}/${d}`;
+}
+
+// Someone's ranges as short lines: ["whole trip"] or ["12/16–12/18", "12/28–1/5"]
+function rangeLines(ranges, trip) {
   if (ranges.length === 1 && ranges[0][0] === trip.start && ranges[0][1] === trip.end) {
-    return "whole trip";
+    return ["whole trip"];
   }
-  return ranges
-    .map(([a, b]) => (a === b ? shortDate(a) : `${shortDate(a)} – ${shortDate(b)}`))
-    .join(", ");
+  return ranges.map(([a, b]) => (a === b ? numDate(a) : `${numDate(a)}–${numDate(b)}`));
 }
 
 // ---- 4. Fill in the "Who?" dropdown ----
@@ -306,126 +307,145 @@ function renderFilters() {
 
 // ---- 6. Draw the list of trips on the page ----
 function renderTrips() {
-  tripList.innerHTML = ""; // clear the old list first
   const today = todayString();
+  tripList.innerHTML = ""; // clear the old lists first
+  pastList.innerHTML = "";
 
-  // Only the trips for the chosen filter, soonest first
-  const visible = trips
-    .filter((t) => currentFilter === EVERYONE || t.who === currentFilter)
+  // Only the trips for the chosen filter
+  const visible = trips.filter((t) => currentFilter === EVERYONE || t.who === currentFilter);
+
+  // Upcoming: still going or yet to start, soonest first
+  const upcoming = visible
+    .filter((t) => t.end >= today)
     .sort((a, b) => a.start.localeCompare(b.start));
+  // Past: already ended, most recent first
+  const past = visible
+    .filter((t) => t.end < today)
+    .sort((a, b) => b.end.localeCompare(a.end));
 
-  for (const trip of visible) {
-    const isNow = trip.start <= today && today <= trip.end;
-    const isPast = trip.end < today;
+  for (const trip of upcoming) tripList.appendChild(renderTrip(trip));
+  for (const trip of past) pastList.appendChild(renderTrip(trip));
 
-    const item = document.createElement("li");
-    item.className = "trip" + (isPast ? " past" : "");
+  emptyMessage.hidden = upcoming.length > 0;
+  pastSection.hidden = past.length === 0;
+  pastSummary.textContent = `Past (${past.length})`;
+}
 
-    // textContent (not innerHTML) safely displays whatever was typed
-    const info = document.createElement("div");
-    info.className = "trip-info";
+// One trip card: name, dates, place • note, then "Who's around" on your trips
+function renderTrip(trip) {
+  const today = todayString();
+  const isNow = trip.start <= today && today <= trip.end;
 
-    // Line 1: whose trip it is
-    const who = document.createElement("div");
-    who.className = "trip-who";
-    who.textContent = trip.who;
+  const item = document.createElement("li");
+  item.className = "trip";
 
-    // Line 2 (big): the dates, plus a "Now" badge if it's happening today
-    const dates = document.createElement("div");
-    dates.className = "trip-dates";
-    const range = document.createElement("span");
-    range.className = "nowrap"; // never split the dates across two lines
-    range.textContent = `${prettyDate(trip.start)} – ${prettyDate(trip.end)}`;
-    dates.appendChild(range);
-    if (isNow) {
-      const badge = document.createElement("span");
-      badge.className = "badge";
-      badge.textContent = "Now";
-      dates.appendChild(badge);
-    }
+  // textContent (not innerHTML) safely displays whatever was typed
+  const info = document.createElement("div");
+  info.className = "trip-info";
 
-    // Line 3 (small): where, and the note if there is one ("Chicago • Conference")
-    const place = document.createElement("div");
-    place.className = "trip-place";
-    place.textContent = trip.note ? `${trip.city} • ${trip.note}` : trip.city;
+  // Line 1: whose trip it is
+  const who = document.createElement("div");
+  who.className = "trip-who";
+  who.textContent = trip.who;
 
-    info.append(who, dates, place);
+  // Line 2: the dates, plus a "Now" badge if it's happening today
+  const dates = document.createElement("div");
+  dates.className = "trip-dates";
+  const range = document.createElement("span");
+  range.className = "nowrap"; // never split the dates across two lines
+  range.textContent = `${prettyDate(trip.start)} – ${prettyDate(trip.end)}`;
+  dates.appendChild(range);
+  if (isNow) {
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "Now";
+    dates.appendChild(badge);
+  }
 
-    // The overlap feature, on YOUR trips only: who else is there, and exactly when?
-    const around = trip.who === ME ? whoIsAround(trip) : [];
-    if (around.length > 0) {
-      const box = document.createElement("div");
-      box.className = "around";
+  // Line 3 (small): where, and the note if there is one ("Chicago • Conference")
+  const place = document.createElement("div");
+  place.className = "trip-place";
+  place.textContent = trip.note ? `${trip.city} • ${trip.note}` : trip.city;
 
-      const title = document.createElement("div");
-      title.className = "around-title";
-      const hint = document.createElement("span");
-      hint.className = "around-hint";
-      hint.textContent = "tap a name to plan";
-      title.append("Who's around", hint);
-      box.appendChild(title);
+  info.append(who, dates, place);
 
-      const list = document.createElement("ul");
-      for (const { person, ranges } of around) {
-        const key = `${trip.id}|${person}`;
-        const isOpen = openPlanRow === key;
-        const theirPlans = plans
-          .filter((p) => p.who === person && p.tripId === trip.id)
-          .sort((a, b) => a.date.localeCompare(b.date) || (a.part || "").localeCompare(b.part || ""));
+  // On YOUR trips: who else is there, when, and your plans with them
+  const around = trip.who === ME ? whoIsAround(trip) : [];
 
-        const row = document.createElement("li");
+  const deleteButton = document.createElement("button");
+  deleteButton.className = "delete";
+  deleteButton.textContent = "Delete";
+  deleteButton.addEventListener("click", () => {
+    trips = trips.filter((t) => t.id !== trip.id);
+    saveTrips(trips);
+    render();
+  });
 
-        // The whole name line is a button: click it to open or close the plan panel
-        const header = document.createElement("button");
-        header.type = "button";
-        const isAdding = isOpen && editingPlanId === null;
-        header.className = "around-row" + (isAdding ? " open" : "");
-        header.setAttribute("aria-expanded", isAdding);
-        const name = document.createElement("span");
-        name.className = "around-name";
-        name.textContent = person;
-        const when = document.createElement("span");
-        when.className = "around-dates";
-        when.textContent = describeRanges(ranges, trip);
-        header.append(name, when);
-        // Clicking a NAME opens the panel to add a new plan (or closes it again)
-        header.addEventListener("click", () => {
-          const alreadyAdding = isOpen && editingPlanId === null;
-          openPlanRow = alreadyAdding ? null : key; // only one panel open at a time
-          editingPlanId = null;
-          render();
-        });
-        row.appendChild(header);
+  item.append(info, deleteButton);
+  // The table goes underneath, using the card's full width
+  if (around.length > 0) item.appendChild(renderAround(trip, around));
+  return item;
+}
 
-        // Their plans, as a quiet line. Clicking a plan opens it for editing.
-        if (theirPlans.length > 0) {
-          row.appendChild(renderPlanLine(theirPlans, key, isOpen));
-        }
-        // The add/edit panel, when open
-        if (isOpen) {
-          row.appendChild(renderPlanPanel(person, trip, ranges, theirPlans));
-        }
-        list.appendChild(row);
-      }
-      box.appendChild(list);
-      info.appendChild(box);
-    }
+// The "Who's around" table: three columns, NAME | WHEN | PLANS
+function renderAround(trip, around) {
+  const box = document.createElement("div");
+  box.className = "around";
 
-    const deleteButton = document.createElement("button");
-    deleteButton.className = "delete";
-    deleteButton.textContent = "Delete";
-    deleteButton.addEventListener("click", () => {
-      trips = trips.filter((t) => t.id !== trip.id);
-      saveTrips(trips);
+  // Column headings (these replace the old title line)
+  const head = document.createElement("div");
+  head.className = "around-grid around-head";
+  for (const text of ["Who's around", "When", "Plans"]) {
+    const cell = document.createElement("span");
+    cell.textContent = text;
+    head.appendChild(cell);
+  }
+  box.appendChild(head);
+
+  const list = document.createElement("ul");
+  for (const { person, ranges } of around) {
+    const key = `${trip.id}|${person}`;
+    const isOpen = openPlanRow === key;
+    const isAdding = isOpen && editingPlanId === null;
+    const theirPlans = plans
+      .filter((p) => p.who === person && p.tripId === trip.id)
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.part || "").localeCompare(b.part || ""));
+
+    const row = document.createElement("li");
+    row.className = "around-grid";
+
+    // Column 1: the name. Clicking it opens the panel to add a plan (or closes it).
+    const name = document.createElement("button");
+    name.type = "button";
+    name.className = "around-name" + (isAdding ? " open" : "");
+    name.textContent = person;
+    name.setAttribute("aria-expanded", isAdding);
+    name.addEventListener("click", () => {
+      openPlanRow = isAdding ? null : key; // only one panel open at a time
+      editingPlanId = null;
       render();
     });
 
-    item.append(info, deleteButton);
-    tripList.appendChild(item);
-  }
+    // Column 2: when they're around, one date range per line ("12/16–12/18")
+    const when = document.createElement("div");
+    when.className = "around-dates";
+    for (const text of rangeLines(ranges, trip)) {
+      const line = document.createElement("div");
+      line.textContent = text;
+      when.appendChild(line);
+    }
 
-  // Show the "No trips yet" message only when the list is empty
-  emptyMessage.hidden = visible.length > 0;
+    // Column 3: plans, one per line. Clicking one opens it for editing.
+    const planCol = renderPlanColumn(theirPlans, key, isOpen);
+
+    row.append(name, when, planCol);
+
+    // The add/edit panel spans all three columns, under the row
+    if (isOpen) row.appendChild(renderPlanPanel(person, trip, ranges, theirPlans));
+    list.appendChild(row);
+  }
+  box.appendChild(list);
+  return box;
 }
 
 // Which friend's plan panel is open, e.g. "1700|Sam" (null = none open)
@@ -443,27 +463,27 @@ function planIsPast(plan) {
   return plan.date < todayString();
 }
 
-// One quiet line of plans, e.g. "Plans Sat, Jan 2 PM" (or "✓ Saw ..." once past).
+// The plans column: one plan per line, e.g. "12/19 PM", or "✓ 11/27 AM" once past.
 // Each plan is a button: click it to edit that plan (click again to close).
-function renderPlanLine(theirPlans, key, isOpen) {
-  const line = document.createElement("div");
-  line.className = "plan-line";
-  theirPlans.forEach((plan, i) => {
-    if (i > 0) line.append("  ·  ");
+function renderPlanColumn(theirPlans, key, isOpen) {
+  const col = document.createElement("div");
+  col.className = "around-plans";
+  for (const plan of theirPlans) {
     const isEditing = isOpen && editingPlanId === plan.id;
     const item = document.createElement("button");
     item.type = "button";
     item.className = "plan-pick" + (planIsPast(plan) ? " seen" : "") + (isEditing ? " editing" : "");
-    item.textContent = (planIsPast(plan) ? "✓ Saw " : "Plans ") + planLabel(plan);
+    item.textContent = (planIsPast(plan) ? "✓ " : "") + numDate(plan.date) +
+      (plan.part ? " " + plan.part.toUpperCase() : "");
     item.setAttribute("aria-label", `Change plan: ${planLabel(plan)}`);
     item.addEventListener("click", () => {
       openPlanRow = isEditing ? null : key;
       editingPlanId = isEditing ? null : plan.id;
       render();
     });
-    line.appendChild(item);
-  });
-  return line;
+    col.appendChild(item);
+  }
+  return col;
 }
 
 // The best day to suggest for a new plan: the first day they're around that

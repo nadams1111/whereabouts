@@ -117,7 +117,6 @@ button {
   color: white;
 }
 
-.trip.past { opacity: 0.5; }
 
 /* The "new friend" box sits just under the Who? dropdown */
 #new-person { margin-top: 8px; }
@@ -128,72 +127,107 @@ button {
 .trip-who { color: var(--accent); }
 .trip-dates { color: var(--ink); }
 
-/* "Who's around" box: one line per person, with the dates you overlap */
+/* "Who's around": a small table with three columns, NAME | WHEN | PLANS */
 .around {
-  margin-top: 8px;
+  margin-top: 10px;
   padding-left: 10px;
   border-left: 3px solid var(--now);
 }
-.around-title {
-  font-size: 0.75rem;
+/* Sits under the trip details and Delete button, across the card's full width */
+.trip { flex-wrap: wrap; }
+.trip > .around { flex-basis: 100%; margin-top: 2px; }
+
+/* Names get the spare space. WHEN and PLANS have fixed widths, so every
+   row (and the headings) line up, even when a row has no plans. */
+.around-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.4rem 5.2rem;
+  gap: 0 12px;
+  align-items: start;
+}
+/* Column headings, small and pink */
+.around-head span {
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--now);
 }
-/* "tap a name to plan" next to the heading: small, grey, normal case */
-.around-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.around-hint {
-  font-size: 0.75rem;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--muted);
-}
+.around ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.around li { padding: 5px 0; font-size: 0.9rem; border-top: 1px solid var(--border); }
+.around li:first-child { border-top: none; }
 
-.around ul { list-style: none; padding: 0; margin: 2px 0 0; }
-.around li { padding: 3px 0; }
-
-/* Each friend's line is a button, but styled to look like plain text */
-.around-row {
-  display: flex;
-  flex-wrap: wrap;            /* on narrow phones, dates drop under the name */
-  justify-content: space-between;
-  gap: 0 12px;
-  width: 100%;
+/* Column 1: the name is a button, styled like plain text */
+.around-name {
+  width: auto;
   margin: 0;
-  padding: 2px 0;
+  padding: 0;
   border: none;
   border-radius: 0;
   background: transparent;
   color: var(--text);
-  font-size: 0.9rem;
-  font-weight: 400;
+  font-size: inherit;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
-.around-row:hover .around-name,
-.around-row.open .around-name { text-decoration: underline; }
-.around-name { font-weight: 600; }
+.around-name:hover, .around-name.open { text-decoration: underline; }
 
-/* The quiet plans line under a name. Each plan is a button (click to edit),
-   styled to look like plain pink text. */
-.plan-line { font-size: 0.8rem; font-weight: 600; color: var(--now); }
+/* Column 2: dates they're around, one range per line */
+.around-dates { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plan-pick { white-space: nowrap; }
+
+/* Column 3: plans, one per line. Each is a button styled like pink text. */
+.around-plans { display: flex; flex-direction: column; align-items: flex-start; }
 .plan-pick {
   width: auto;
   margin: 0;
-  padding: 1px 0;
+  padding: 0;
   border: none;
   border-radius: 0;
   background: transparent;
   color: var(--now);
   font-size: inherit;
-  font-weight: inherit;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
+  font-variant-numeric: tabular-nums;
 }
 .plan-pick.seen { color: var(--muted); }
 .plan-pick:hover, .plan-pick.editing { text-decoration: underline; }
+
+/* The add/edit panel stretches across all three columns, under the row */
+.around li .plan-panel { grid-column: 1 / -1; margin-top: 6px; }
+
+/* Long names wrap instead of running into the dates */
+.around-name, .around-head span { overflow-wrap: anywhere; }
+
+/* Narrow phones: two columns. Plans sit under the dates, so names have room. */
+@media (max-width: 400px) {
+  .around-grid { grid-template-columns: minmax(0, 1fr) 6.4rem; }
+  .around-head span:nth-child(3) { display: none; }  /* hide the PLANS heading */
+  .around-plans { grid-column: 2; margin-top: 2px; }
+}
+
+/* "Upcoming" heading and the folded-away "Past (5)" section */
+.list-heading {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+.past-trips { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.past-trips summary {
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+#past-list { list-style: none; padding: 0; margin: 0; }
 
 /* The add/edit panel */
 .plan-panel {
@@ -220,7 +254,6 @@ button {
 
 /* "Next: Dec 19 · Last seen: Oct 3" under a friend's name */
 .person-meta { font-size: 0.75rem; font-weight: 400; color: var(--muted); margin-top: 1px; white-space: nowrap; }
-.around-dates { color: var(--muted); margin-left: auto; text-align: right; }
 
 /* People section */
 .hint { font-size: 0.85rem; margin: -6px 0 8px; }
